@@ -4,6 +4,12 @@ Releases are tags `vX.Y.Z`; installs on the stable update channel only follow th
 
 ## Unreleased
 
+## v1.15.1 – 2026-11-29
+
+### Fixed
+- **E-mail test buttons did nothing:** the account form ("E-Mail-Adresse für Passwort vergessen") used the same ids `email-form` and `email-msg` as the e-mail notification settings, so "Test-Mail", "Tagesübersicht jetzt" and "Wochenbericht jetzt" were wired to the wrong form. The account form now has its own ids.
+- **Access review table emptied by the alerting settings:** the recipient suggestions of the alert escalation used the id `ar-users` of the access review table and cleared it when loading; they now have their own list. A test checks that ids on every page are unique.
+
 ## v1.15.0 – 2026-11-27
 
 ### Added

@@ -115,7 +115,7 @@
             <button type="submit" class="btn-primary" id="account-save">Speichern</button>
           </div>
         </form>
-        <form class="settings-form" id="email-form" autocomplete="off">
+        <form class="settings-form" id="acc-email-form" autocomplete="off">
           <div class="form-grid">
             <label class="login-field">
               <span>E-Mail-Adresse <em>(für „Passwort vergessen“)</em></span>
@@ -123,7 +123,7 @@
             </label>
           </div>
           <div class="form-actions">
-            <span class="form-msg" id="email-msg" role="status"></span>
+            <span class="form-msg" id="acc-email-msg" role="status"></span>
             <button type="submit" class="btn-secondary">E-Mail speichern</button>
           </div>
         </form>
@@ -815,7 +815,7 @@
           <h3 class="subhead">Eskalationskette</h3>
           <p class="field-hint">Empfänger: Benutzernamen (mit hinterlegter E-Mail-Adresse) oder E-Mail-Adressen, mehrere mit Komma.</p>
           <div class="alarm-steps" id="ar-steps"></div>
-          <datalist id="ar-users"></datalist>
+          <datalist id="alert-users-list"></datalist>
           <div class="inline-form">
             <button type="button" class="btn-secondary" id="ar-add-step">Stufe hinzufügen</button>
           </div>

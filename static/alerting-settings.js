@@ -51,7 +51,7 @@
     const targets = el('input');
     targets.type = 'text';
     targets.className = 'ar-targets';
-    targets.setAttribute('list', 'ar-users');
+    targets.setAttribute('list', 'alert-users-list');
     targets.setAttribute('data-no-i18n', '');
     targets.spellcheck = false;
     targets.placeholder = index ? t('z. B. admin@example.com') : t('z. B. admin');
@@ -87,7 +87,7 @@
     steps.innerHTML = '';
     cfg.steps.forEach((s, i) => steps.appendChild(stepRow(s, i)));
     renumber();
-    const users = $('ar-users');
+    const users = $('alert-users-list');
     users.innerHTML = '';
     cfg.users.filter(u => u.email).forEach(u => { const o = el('option'); o.value = u.username; o.label = u.email; users.appendChild(o); });
     const tag = $('ar-state');

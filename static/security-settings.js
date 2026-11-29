@@ -383,9 +383,9 @@
     });
     const email = $('acc-email');
     fetch('/api/me').then(r => r.json()).then(m => { email.value = m.email || ''; }).catch(() => {});
-    $('email-form').addEventListener('submit', async e => {
+    $('acc-email-form').addEventListener('submit', async e => {
       e.preventDefault();
-      const msg = $('email-msg');
+      const msg = $('acc-email-msg');
       try {
         const d = await api('/api/auth/email', { email: email.value.trim() });
         email.value = d.email || '';
