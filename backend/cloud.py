@@ -905,3 +905,49 @@ def uploads_elsewhere(can_exchange: bool, can_attachments: bool) -> Dict[str, An
         items.sort(key=lambda x: -x["mtime"])
         out["attachments"] = items[:1000]
     return out
+
+
+# ---------------------------------------------------------------------------
+# Accounts that end
+# ---------------------------------------------------------------------------
+
+def retire_user(name: str, to_user: str, note: str = "") -> Dict[str, Any]:
+    """An account is deleted (or a new one takes the name of a deleted one): its private files must
+    not reach whoever gets the name next. They go to the admin who deletes it, into "Übernommen von
+    <name> (<date>)" in their own space - admins see every user's files anyway, so nobody gains
+    access, and deleting them for good is the admin's conscious step. The account's recycle bin,
+    favorites and share links end with it. Nothing happens without a cloud folder of that name."""
+    out = {"moved": "", "trash_removed": 0, "shares_ended": 0}
+    if not USER_RE.match(name or ""):
+        return out
+    base = os.path.realpath(config()["root"] or DEFAULT_ROOT)
+    src = os.path.join(base, "users", name)
+    if os.path.isdir(src) and not os.path.islink(src):
+        if any(os.scandir(src)) and USER_RE.match(to_user or "") and to_user != name:
+            label = f"Übernommen von {name} ({time.strftime('%d.%m.%Y')})" + (f" – {note}" if note else "")
+            dst = free_name(key_dir(f"u/{to_user}"), clean_name(label))
+            shutil.move(src, dst)
+            out["moved"] = os.path.basename(dst)
+        else:
+            shutil.rmtree(src, ignore_errors=True)
+    trash = os.path.join(base, ".trash", f"u_{name}")
+    if os.path.isdir(trash):
+        out["trash_removed"] = len(os.listdir(trash))
+        shutil.rmtree(trash, ignore_errors=True)
+
+    def drop_shares(items):
+        items = dict(items or {})
+        gone = [t for t, s in items.items() if s.get("user") == name or s.get("key") == f"u/{name}"]
+        for t in gone:
+            items.pop(t)
+        out["shares_ended"] = len(gone)
+        return items
+    if settings_store.get("cloud_shares"):
+        settings_store.update("cloud_shares", drop_shares, {})
+
+    def drop_favs(all_favs):
+        favs = {u: refs for u, refs in (all_favs or {}).items() if u != name}
+        return {u: [r for r in refs if not r.startswith(f"u/{name}:")] for u, refs in favs.items()}
+    if settings_store.get("cloud_favorites"):
+        settings_store.update("cloud_favorites", drop_favs, {})
+    return out

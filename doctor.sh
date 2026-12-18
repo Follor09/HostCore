@@ -705,11 +705,13 @@ if [ ${#CHECK_IPS[@]} -gt 0 ] && command -v ipset >/dev/null && [ -f "$STATE/geo
 fi
 
 if [ -f "$DIR/agent.json" ]; then
-    # Agent refused requests with the right token from an address not on its list (uvicorn's
-    # access log: token checked first -> 401, address second -> 403): the main dashboard's address changed?
+    # Agent refused requests with the right token from an address not on its list (the agent logs
+    # "Agent refused address ..."; before v1.17.0 uvicorn's access log showed it as 403): the main
+    # dashboard's address changed?
     if can_journal; then
         refused="$(journalctl -u "$SERVICE" --since -1d --no-pager -o cat 2>/dev/null \
-                   | sed -nE 's/^INFO: +([0-9a-fA-F.:]+):[0-9]+ - ".*" 403 .*/\1/p' | sort | uniq -c | sort -rn | head -5)"
+                   | sed -nE -e 's/.*Agent refused address ([0-9a-fA-F.:]+) .*/\1/p' \
+                             -e 's/^INFO: +([0-9a-fA-F.:]+):[0-9]+ - ".*" 403 .*/\1/p' | sort | uniq -c | sort -rn | head -5)"
         shown=""
         while read -r n ip; do
             [ -n "$ip" ] || continue

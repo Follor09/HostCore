@@ -193,8 +193,8 @@ def rate_ok(ip: str, bucket: str = "anon") -> bool:
 # ---------------------------------------------------------------------------
 def csp(host: str) -> str:
     ws = f" ws://{host} wss://{host}" if host else ""
-    return ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: http:; "
+    return ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "font-src 'self' data:; img-src 'self' data: blob: https: http:; "
             f"connect-src 'self'{ws}; frame-src https: http:; frame-ancestors 'self'; object-src 'none'; "
             "base-uri 'self'; form-action 'self'")
 
@@ -219,10 +219,24 @@ def apply_headers(request: Any, response: Any) -> None:
 # ---------------------------------------------------------------------------
 # Events
 # ---------------------------------------------------------------------------
+def _recent(events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """At most 300 events, none older than the retention (they carry addresses)."""
+    import retention
+    cutoff = time.time() - retention.seconds("security_events")
+    return [e for e in events if e.get("ts", 0) >= cutoff][-300:]
+
+
 def record_event(level: str, title: str, detail: str = "") -> None:
-    events = (settings_store.get(EVENTS_KEY, []) or [])[-299:]
+    events = _recent((settings_store.get(EVENTS_KEY, []) or []))[-299:]
     events.append({"ts": int(time.time()), "level": level, "title": title, "detail": detail})
     settings_store.set(EVENTS_KEY, events)
+
+
+def trim_events() -> None:
+    events = settings_store.get(EVENTS_KEY, []) or []
+    kept = _recent(events)
+    if len(kept) != len(events):
+        settings_store.set(EVENTS_KEY, kept)
 
 
 def events_since(since: float) -> List[Dict[str, Any]]:

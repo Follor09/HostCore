@@ -4,6 +4,14 @@ Releases are tags `vX.Y.Z`; installs on the stable update channel only follow th
 
 ## Unreleased
 
+## v1.17.0 – 2026-12-18
+
+### Privacy
+- **No more Google Fonts:** every page loaded IBM Plex from `fonts.googleapis.com`, so each visit sent the visitor's address to Google – also on the pages strangers open without login (login, public status page, share links, exchange uploads, password reset). The fonts now come from the dashboard itself (`static/vendor/fonts`, SIL Open Font License), the content security policy no longer allows Google, and the pages look right without internet access too.
+- **What ends with an account:** deleting a user only removed the account – the private folder in Files stayed, and a new user with the same name got the old one's files; the deleted user's share links kept working. Now the files go to the admin who deletes the account, into "Übernommen von <name> (<date>)" in their own files (admins see every user's files anyway; deleting them for good is a conscious step), and the account's share and exchange links, recycle bin and favorites end with it. Folders left by accounts deleted earlier go the same way when an account of that name is created again.
+- **No access log with addresses in the journal:** uvicorn wrote every request with the visitor's address to the system journal, kept as long as the journal keeps anything (often months) and outside every retention setting. The dashboard now runs with `--no-access-log`; the activity log keeps what matters, with its own retention. An agent logs refused addresses itself (once per address in 10 minutes), so `doctor.sh` still finds a main dashboard with a new address.
+- **More under Datenaufbewahrung:** security events (new logins, passkeys, two-factor changes – with addresses; until now the last 300 without a time limit, now 180 days by default), the sudo log (fixed 180 days, now adjustable) and terminal recordings (the days are one value with the setting under Terminal-Mitschnitte, taken over from there). "Jetzt aufräumen" applies these as well.
+
 ## v1.16.0 – 2026-12-18
 
 ### Changed

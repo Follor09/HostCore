@@ -24,7 +24,19 @@ import settings_store
 logger = logging.getLogger("hostcore.sudolog")
 
 KEY = "sudolog"
-KEEP_DAYS = 180
+
+
+def keep_days() -> int:
+    """Einstellungen -> Datenaufbewahrung (180 days unless changed)."""
+    import retention
+    return retention.get("sudo_log")
+
+
+def prune() -> None:
+    with secdb.Db() as db:
+        db.execute("DELETE FROM sudo_log WHERE ts < ?", (int(time.time()) - keep_days() * 86400,))
+
+
 OWN = ("/var/lib/hostcore/src/", "/var/lib/pi-dashboard/src/", "/bin/systemctl --no-block", "/usr/bin/systemctl --no-block", "/usr/bin/smartctl -j")
 LINE = re.compile(r"^\s*(?P<user>\S+) : (?P<rest>.*)$")
 BUILTIN = [
@@ -133,13 +145,13 @@ def sync() -> int:
             cur = db.execute("INSERT OR IGNORE INTO sudo_log (ts, user, runas, tty, cwd, command, ok, reason, rule, level, own) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                              (ts, p["user"], p["runas"], p["tty"], p["cwd"], p["command"][:2000], int(p["ok"]), p["reason"][:200], rule, level, own))
             added += cur.rowcount
-        db.execute("DELETE FROM sudo_log WHERE ts < ?", (int(time.time()) - KEEP_DAYS * 86400,))
+        db.execute("DELETE FROM sudo_log WHERE ts < ?", (int(time.time()) - keep_days() * 86400,))
     settings_store.set(KEY, {**config(), "since": last})
     return added
 
 
 def entries(days: int = 7, user: str = "", q: str = "", flagged: bool = False, own: bool = False, limit: int = 500) -> Dict[str, Any]:
-    days, limit = max(1, min(int(days), KEEP_DAYS)), max(1, min(int(limit), 2000))
+    days, limit = max(1, min(int(days), keep_days())), max(1, min(int(limit), 2000))
     where, args = ["ts >= ?"], [int(time.time()) - days * 86400]
     if user:
         where.append("user = ?")
@@ -160,7 +172,7 @@ def entries(days: int = 7, user: str = "", q: str = "", flagged: bool = False, o
 
 
 def overview() -> Dict[str, Any]:
-    return {**entries(), "rules": config()["rules"], "builtin": [{"name": n, "level": lv} for n, _, lv in BUILTIN], "open": unreviewed(), "keep_days": KEEP_DAYS}
+    return {**entries(), "rules": config()["rules"], "builtin": [{"name": n, "level": lv} for n, _, lv in BUILTIN], "open": unreviewed(), "keep_days": keep_days()}
 
 
 def unreviewed() -> Dict[str, int]:

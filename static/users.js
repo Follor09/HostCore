@@ -163,8 +163,11 @@
         actions.appendChild(button(u.disabled ? 'Aktivieren' : 'Deaktivieren', 'btn-secondary', () =>
           run(api(`/api/users/${encodeURIComponent(u.username)}/update`, { disabled: !u.disabled }),
             u.disabled ? `${u.username} aktiviert.` : `${u.username} deaktiviert und abgemeldet.`)));
-        actions.appendChild(confirmButton('Löschen', 'Sicher?', 'btn-danger', () =>
-          run(api(`/api/users/${encodeURIComponent(u.username)}/delete`, {}), `${u.username} gelöscht.`)));
+        actions.appendChild(confirmButton('Löschen', 'Sicher? Dateien gehen an dich', 'btn-danger', () =>
+          run(api(`/api/users/${encodeURIComponent(u.username)}/delete`, {}).then(d => {
+            if (d.cloud && d.cloud.moved) toast(`${t('Dateien von')} ${u.username} ${t('liegen jetzt unter Dateien → Meine Dateien')}: ${d.cloud.moved}`, 'info');
+            return d;
+          }), `${u.username} gelöscht.`)));
       }
     });
     // group select for new users

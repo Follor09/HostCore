@@ -33,17 +33,22 @@ class RecordingError(Exception):
 
 
 def config() -> Dict[str, Any]:
+    """On/off here; how long they are kept is part of Einstellungen -> Datenaufbewahrung (one
+    value, shown and changed in both places)."""
+    import retention
     c = settings_store.get(KEY) or {}
-    return {"enabled": bool(c.get("enabled", True)), "days": int(c.get("days", 30))}
+    return {"enabled": bool(c.get("enabled", True)), "days": retention.get("terminal_recordings")}
 
 
 def save(fields: Dict[str, Any]) -> Dict[str, Any]:
+    import retention
     try:
         days = int(fields.get("days", 30))
     except (TypeError, ValueError):
         raise RecordingError("Aufbewahrung: keine Zahl.")
     if not 1 <= days <= 365:
         raise RecordingError("Aufbewahrung: 1 bis 365 Tage.")
+    retention.save({"terminal_recordings": days})
     settings_store.set(KEY, {"enabled": bool(fields.get("enabled")), "days": days})
     return overview()
 

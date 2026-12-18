@@ -94,6 +94,18 @@ def delete(token: str) -> None:
         settings_store.set(KEY, items)
 
 
+def end_for_user(name: str) -> int:
+    """The account that made links is deleted: its links end with it."""
+    with _lock:
+        items = _all()
+        gone = [t for t, x in items.items() if x.get("user") == name]
+        for t in gone:
+            items.pop(t)
+        if gone:
+            settings_store.set(KEY, items)
+        return len(gone)
+
+
 def _get(token: str) -> Dict[str, Any]:
     if not TOKEN_RE.match(token or ""):
         raise ExchangeError("Link ungültig.")

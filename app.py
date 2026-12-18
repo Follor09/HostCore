@@ -149,7 +149,7 @@ async def lifespan(app: FastAPI):
 
 
 # No /docs, /redoc, /openapi.json: /api-doku (login) documents the API
-app = FastAPI(title="HostCore Dashboard", version="1.16.0", lifespan=lifespan,
+app = FastAPI(title="HostCore Dashboard", version="1.17.0", lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -272,6 +272,18 @@ PUBLIC_PATHS = {"/login", "/api/auth/login", "/api/auth/logout", "/api/auth/stat
                 "/auth/oidc/start", "/auth/oidc/callback"}   # the public status page answers 404 while switched off
 
 
+_refused_logged: dict = {}
+
+
+def _log_refused(ip: str) -> None:
+    """Agent: valid token from an address not on the list - doctor.sh reads this line (the access log
+    with every request's address is off since v1.17.0). At most once per address in 10 minutes."""
+    now = time.time()
+    if now - _refused_logged.get(ip, 0) >= 600:
+        _refused_logged[ip] = now
+        logger.warning(f"Agent refused address {ip} (valid token, address not allowed)")
+
+
 @app.middleware("http")
 async def audit_log(request: Request, call_next):
     """Record changing requests in the activity log (runs inside require_login, so the user is known)."""
@@ -302,6 +314,7 @@ async def require_login(request: Request, call_next):
                 return JSONResponse({"detail": "Agent: Token fehlt oder falsch."}, status_code=401)
             ip = websec.client_ip(request)
             if not agent.allowed(ip):
+                _log_refused(ip)
                 return JSONResponse({"detail": f"Agent: diese Adresse ({ip}) ist nicht freigegeben (./agent.sh allow)."}, status_code=403)
             request.state.user = agent.remote_user(request.headers)
             request.state.audit_user = request.state.user

@@ -27,7 +27,13 @@ ITEMS: Dict[str, tuple] = {
     "board_versions": ("Board-Verlauf", "Gespeicherte Stände der Startseite", "count", 60, 10, 200),
     "webhook_events": ("Webhook-Meldungen", "Zuletzt empfangene Meldungen aller Webhooks", "count", 500, 100, 5000),
     "mcp_calls": ("MCP-Aufrufe", "Protokoll der Werkzeug-Aufrufe über den MCP-Server", "count", 1000, 100, 10000),
+    "security_events": ("Sicherheitsereignisse", "Neue Anmeldungen, Passkeys, Zwei-Faktor-Änderungen – mit IP-Adressen", "days", 180, 30, 730),
+    "sudo_log": ("sudo-Protokoll", "Befehle, die als root liefen, mit Benutzer und Ordner", "days", 180, 30, 730),
+    "terminal_recordings": ("Terminal-Mitschnitte", "Aufgezeichnete Terminal-Sitzungen (ein- und ausschalten unter Terminal-Mitschnitte)", "days", 30, 1, 365),
 }
+# Limits that had their own setting before they came here: (settings key, field) read as long as
+# this page has not saved a value of its own
+LEGACY = {"terminal_recordings": ("terminal_recording", "days")}
 
 
 class RetentionError(Exception):
@@ -41,8 +47,14 @@ def _cfg() -> Dict[str, Any]:
 
 def get(key: str) -> int:
     _, _, _, default, lo, hi = ITEMS[key]
+    c = _cfg()
+    if key not in c and key in LEGACY:
+        old_key, field = LEGACY[key]
+        old = settings_store.get(old_key) or {}
+        if isinstance(old, dict) and field in old:
+            c = {key: old[field]}
     try:
-        return max(lo, min(hi, int(_cfg().get(key, default))))
+        return max(lo, min(hi, int(c.get(key, default))))
     except (TypeError, ValueError):
         return default
 
@@ -162,6 +174,11 @@ def cleanup_now() -> Dict[str, Any]:
         mcp_server.trim_calls()
     except Exception:
         pass
+    for name, fn in (("websec", "trim_events"), ("sudolog", "prune"), ("recordings", "cleanup")):
+        try:
+            getattr(__import__(name), fn)()
+        except Exception:
+            pass
     try:
         conn = sqlite3.connect(os.path.join(BASE_DIR, "history.db"), timeout=30)
         conn.execute("VACUUM")

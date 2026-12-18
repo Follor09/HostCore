@@ -28,6 +28,7 @@ import settings_store
 import systools
 import websec
 from authweb import _auth_call, _session_is_remembered, _set_session_cookie
+from hostctx import AGENT
 from webutil import heavy, logger
 
 router = APIRouter()
@@ -453,7 +454,25 @@ async def api_users(request: Request):
 async def api_users_create(req: UserCreateRequest, request: Request):
     request.state.audit_detail = f"{req.username[:32]} · {req.group[:32]}" + (f" · Gast bis {time.strftime('%d.%m.%Y', time.localtime(req.expires))}" if req.expires else "")
     user = await asyncio.to_thread(_auth_call, auth.create_user, req.username, req.password, req.group, req.expires)
+    # Files left by a deleted account of the same name (deleted before v1.17.0) go to the admin,
+    # not to the new account
+    await asyncio.to_thread(_retire_cloud, user.get("username") or req.username, request.state.user or "", "Konto früher gelöscht")
     return {"user": user, "users": auth.list_users(), "groups": auth.list_groups()}
+
+
+def _retire_cloud(name: str, admin: str, note: str = "") -> dict:
+    """Private files, share and exchange links of an account that ends (see cloud.retire_user)."""
+    if AGENT:
+        return {}
+    import cloud
+    import exchange
+    try:
+        res = cloud.retire_user(name, admin, note)
+        res["exchange_ended"] = exchange.end_for_user(name)
+    except Exception as e:      # the account change itself is done - report, don't fail it
+        logger.warning(f"Cloud clean-up for {name}: {e}")
+        return {}
+    return res
 
 
 @router.post("/api/users/{username}/update")
@@ -489,8 +508,12 @@ async def api_users_delete(username: str, request: Request):
     request.state.audit_detail = username[:32]
     if username.casefold() == (request.state.user or "").casefold():
         raise HTTPException(status_code=400, detail="Du kannst dich nicht selbst löschen.")
+    name = auth.canonical_username(username) or username
     await asyncio.to_thread(_auth_call, auth.delete_user, username)
-    return {"users": auth.list_users(), "groups": auth.list_groups()}
+    res = await asyncio.to_thread(_retire_cloud, name, request.state.user or "")
+    if res.get("moved"):
+        request.state.audit_detail = f"{name[:32]} · Dateien → {request.state.user}: {res['moved'][:80]}"
+    return {"users": auth.list_users(), "groups": auth.list_groups(), "cloud": res}
 
 
 @router.post("/api/groups")
