@@ -148,9 +148,12 @@
   }).observe(card);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
 
-  // Fit the board to the card width
+  // Fit the board to the stage - width and height (made for 300 × 230 px): on a small board cell
+  // the height is what limits it, and a width-only scale pushed it over the title
   new ResizeObserver(() => {
-    const scale = Math.max(0.6, Math.min(1.5, stage.clientWidth / 300));
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.max(0.3, Math.min(1.5, w / 300, h / 230));
     stage.style.setProperty('--pi3d-scale', scale.toFixed(3));
   }).observe(stage);
 

@@ -291,6 +291,36 @@ body.replaying #btn-replay {
   outline: none;
   border-radius: 14px;
   background: radial-gradient(ellipse at 50% 60%, rgba(var(--accent-rgb), 0.07), transparent 65%);
+  /* The model stays inside its stage: clipped at the edge and drawn in its own layer, so a turned
+     or large board never paints over the title or the chips (pi3d.js scales it to the stage) */
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 0;
+}
+
+.pi3d-card > .card-header,
+.pi3d-chips {
+  position: relative;
+  z-index: 1;
+}
+
+/* On a board the card has the height of its cell: the stage takes what title and chips leave
+   instead of a fixed height, and the card does not scroll */
+.grid-stack-item-content > .pi3d-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.grid-stack-item-content > .pi3d-card > .card-header,
+.grid-stack-item-content > .pi3d-card > .pi3d-chips {
+  flex: none;
+}
+
+.grid-stack-item-content > .pi3d-card > .pi3d-stage {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 70px;
 }
 
 .pi3d-stage:focus-visible {

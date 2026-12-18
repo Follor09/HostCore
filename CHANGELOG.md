@@ -4,6 +4,11 @@ Releases are tags `vX.Y.Z`; installs on the stable update channel only follow th
 
 ## Unreleased
 
+## v1.18.1 – 2026-12-18
+
+### Fixed
+- **Live 3D Pi drawn over the text when its widget is made smaller:** the model's stage kept a fixed height of 230 px and the board was scaled by the width alone, so in a smaller board cell the card scrolled and the turning 3D board painted over the title and the value chips. On a board the stage now takes the room title and chips leave, the model is scaled to width and height of the stage (down to 30 %), clipped at its edge and drawn in its own layer below the text.
+
 ## v1.18.0 – 2026-12-18
 
 ### Added
