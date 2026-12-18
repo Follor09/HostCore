@@ -375,6 +375,12 @@ if [ -n "$HAS_SYSTEMD" ]; then
             hint "${unsigned#⚠️  }"
             hint "vertraute Schlüssel: cat $STATE/allowed_signers   (eigener Fork mit unsignierten Releases: sudo touch $STATE/allowed_signers.off)"
         fi
+        # update.sh counts failed fetches in a row and only fails the run from the fifth on
+        nfail="$(cat "$STATE/fetch-failures" 2>/dev/null || true)"
+        if [[ "$nfail" =~ ^[0-9]+$ ]] && [ "$nfail" -ge 2 ]; then
+            warn "GitHub ist seit $nfail Update-Läufen nicht erreichbar (git fetch schlägt fehl)"
+            hint "$(grep -iE 'fatal|error|could not|unable' <<<"$ulog" | tail -1)"
+        fi
         res="$(systemctl show -p Result --value pi-dashboard-update.service 2>/dev/null)"
         if [ -n "$res" ] && [ "$res" != success ]; then
             bad "Der letzte Update-Lauf ist fehlgeschlagen ($res)"

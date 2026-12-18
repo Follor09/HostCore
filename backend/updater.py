@@ -53,6 +53,17 @@ CHANNEL_FILE = os.path.join(BASE_DIR, ".update-channel")
 CHANNELS = {"main": "Jeder Commit (main)", "stable": "Nur Releases (stabil)"}
 TAG_PATTERN = "v[0-9]*.[0-9]*.[0-9]*"
 
+# Installed with install.sh, update.sh (pi-dashboard-update.timer) fetches into this folder every
+# minute. A second fetch from the dashboard at the same moment collided on git's ref locks
+# ("cannot lock ref") and failed that update run, and a fetch killed by its timeout left a lock
+# file behind that failed every run after it - the auto-updater dropped out. With the timer the
+# dashboard only reads the refs update.sh fetched (at most a minute old) and never writes to .git.
+UPDATE_TIMER_UNIT = "/etc/systemd/system/pi-dashboard-update.timer"
+
+
+def timer_fetches() -> bool:
+    return os.path.exists(UPDATE_TIMER_UNIT)
+
 
 def channel() -> str:
     try:
@@ -155,11 +166,13 @@ def check_for_updates() -> Dict[str, Any]:
     update_state["last_check_timestamp"] = time.time()
     branch = update_state["branch"] or "main"
 
-    # Fetch remote silently (with tags: the stable channel follows them)
-    rc, out = run_git(["fetch", "--tags", "--force", "origin", branch], timeout=20)
-    if rc != 0:
-        logger.warning(f"Git fetch failed: {out}")
-        return update_state
+    # Fetch remote silently (with tags: the stable channel follows them) - only without the update
+    # timer, which already fetches every minute (see UPDATE_TIMER_UNIT)
+    if not timer_fetches():
+        rc, out = run_git(["fetch", "--tags", "--force", "origin", branch], timeout=20)
+        if rc != 0:
+            logger.warning(f"Git fetch failed: {out}")
+            return update_state
 
     target = _target(branch)
     if not target:

@@ -86,16 +86,53 @@ follow_rename() {
 }
 follow_rename || true
 
+# A git killed mid-fetch (power cut, timeout, the dashboard's own fetch before v1.15.2) leaves a
+# *.lock file behind, and every later fetch fails with "cannot lock ref ... File exists" - the
+# updater stopped for good. No git in these copies runs anywhere near this long.
+clear_stale_locks() {
+    local lock
+    while IFS= read -r lock; do
+        rm -f "$lock" && echo "🔓 Removed stale git lock ${lock#"$1"/}"
+    done < <(find "$1/.git" -path "$1/.git/objects" -prune -o -name '*.lock' -type f -mmin +30 -print 2>/dev/null)
+}
+clear_stale_locks "$SRC"
+clear_stale_locks "$DIR"
+
+# Fetch with a stall limit (a dead connection otherwise hangs the run, and with it the timer) and
+# one retry. A fetch that still fails (DNS, Wi-Fi, GitHub hiccup) is not an error yet: the timer
+# tries again in a minute. Only several failures in a row fail the run, so the dashboard tile,
+# the self-test and doctor.sh report it.
+FAILS="$STATE/fetch-failures"
+fetch_() {  # $1 = git wrapper, $2 = branch
+    "$1" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch --quiet --tags --force origin "$2" && return 0
+    sleep 10
+    "$1" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch --quiet --tags --force origin "$2"
+}
+fetch_failed() {
+    local n
+    n="$(cat "$FAILS" 2>/dev/null || true)"
+    [[ "$n" =~ ^[0-9]+$ ]] || n=0
+    n=$((n + 1))
+    echo "$n" > "$FAILS"
+    if [ "$n" -ge 5 ]; then
+        echo "❌ git fetch failed $n times in a row" >&2
+        exit 1
+    fi
+    echo "⚠️  git fetch failed ($n in a row) - trying again with the next run" >&2
+    exit 0
+}
+
 # --- Root copy ---
 SRC_BRANCH="$(src_git rev-parse --abbrev-ref HEAD)"
-src_git fetch --quiet --tags --force origin "$SRC_BRANCH"
+fetch_ src_git "$SRC_BRANCH" || fetch_failed
 rotate_signers src_git      # a release signed with the old key may bring a new release key
 SRC_OLD="$(src_git rev-parse HEAD)"
 SRC_NEW="$(target src_git "$SRC_BRANCH" "$SRC_OLD")"
 
 # --- Dashboard folder ---
 BRANCH="$(git_ rev-parse --abbrev-ref HEAD)"
-git_ fetch --quiet --tags --force origin "$BRANCH"
+fetch_ git_ "$BRANCH" || fetch_failed
+rm -f "$FAILS"
 LOCAL="$(git_ rev-parse HEAD)"
 REMOTE="$(target git_ "$BRANCH" "$LOCAL")"
 

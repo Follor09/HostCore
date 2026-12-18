@@ -4,6 +4,11 @@ Releases are tags `vX.Y.Z`; installs on the stable update channel only follow th
 
 ## Unreleased
 
+## v1.15.2 – 2026-12-18
+
+### Fixed
+- **Auto-updater dropping out:** the dashboard ran its own `git fetch` in the dashboard folder (every 5 minutes, "Prüfen" button, GitHub webhook pulled there directly) while `update.sh` fetched into the same folder every minute. When both met, git's ref locks collided ("cannot lock ref … File exists") and the update run failed – the tile showed "Letztes Update fehlgeschlagen". A fetch killed by its 20 s timeout left a lock file behind that failed every later run until it was removed by hand. With the update timer installed the dashboard now only reads what `update.sh` fetched and the webhook starts the update unit; `update.sh` removes git lock files older than 30 minutes, gives up on a stalled connection after a minute, retries once, and only fails the run after five failed fetches in a row (single DNS/Wi-Fi/GitHub hiccups are no longer errors; `doctor.sh` reports repeated ones). The update run has a time limit of 20 minutes – before, a hanging fetch blocked the timer for good.
+
 ## v1.15.1 – 2026-11-29
 
 ### Fixed

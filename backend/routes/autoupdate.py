@@ -73,8 +73,9 @@ async def api_github_webhook(request: Request, x_hub_signature_256: Optional[str
     logger.info(f"Received GitHub webhook event: {event_type}")
 
     if event_type in ("push", "ping"):
-        # Run update in background task
-        asyncio.create_task(asyncio.to_thread(updater.perform_update))
+        # Same path as the "apply" button: through the update unit where it exists, so this never
+        # pulls into the folder while update.sh works in it
+        asyncio.create_task(api_update_apply())
         return {"status": "ok", "message": "GitHub push event empfangen. Auto-Update gestartet!"}
 
     return {"status": "ignored", "event": event_type}

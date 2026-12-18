@@ -7,4 +7,7 @@ After=network-online.target
 Type=oneshot
 # Runs as root from root's own clone of the repo, never from the dashboard folder
 ExecStart=__SRC__/update.sh
+# A oneshot has no time limit: a git fetch hanging on a dead connection blocked the timer for good
+# (it starts no new run while one is active). pip on a Pi may take a while, so the limit is generous.
+TimeoutStartSec=20min
 Environment=PI_DASHBOARD_DIR=__DIR__
