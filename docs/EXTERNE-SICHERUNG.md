@@ -115,14 +115,14 @@ Der Server läuft noch und es fehlen Dateien:
 
 1. **Stände & Wiederherstellen** öffnen, beim gewünschten Stand **Wiederherstellen** klicken.
 2. Optional einen Pfad angeben, z. B. `/var/lib/docker/volumes/nextcloud_data`. Leer lassen heißt: alles.
-3. Die Dateien landen unter `/var/lib/pi-dashboard/restore/<zeitpunkt>-<stand>/` mit dem vollständigen ursprünglichen Pfad darunter. **Überschrieben wird nichts.**
+3. Die Dateien landen unter `/var/lib/hostcore/restore/<zeitpunkt>-<stand>/` mit dem vollständigen ursprünglichen Pfad darunter. **Überschrieben wird nichts.**
 4. Im Terminal an ihren Platz kopieren, z. B.:
    ```bash
-   sudo ls /var/lib/pi-dashboard/restore/
+   sudo ls /var/lib/hostcore/restore/
    # Container vorher stoppen, dann:
-   sudo cp -a /var/lib/pi-dashboard/restore/<ordner>/var/lib/docker/volumes/nextcloud_data/. /var/lib/docker/volumes/nextcloud_data/
+   sudo cp -a /var/lib/hostcore/restore/<ordner>/var/lib/docker/volumes/nextcloud_data/. /var/lib/docker/volumes/nextcloud_data/
    ```
-5. Danach den Ordner wieder löschen: `sudo rm -rf /var/lib/pi-dashboard/restore/<ordner>`
+5. Danach den Ordner wieder löschen: `sudo rm -rf /var/lib/hostcore/restore/<ordner>`
 
 ## Wenn der Server weg ist
 
@@ -188,10 +188,10 @@ So entfernst du die externe Sicherung vollständig. Die Schritte sind unabhängi
 **4. Reste auf dem Server löschen**
 
 ```bash
-sudo rm -rf /var/lib/pi-dashboard/restic-cache      # Zwischenspeicher von restic (kann einige hundert MB groß sein)
-sudo rm -rf /var/lib/pi-dashboard/offsite-progress  # Fortschrittsanzeige
-sudo rm -rf /var/lib/pi-dashboard/restore           # wiederhergestellte Dateien, vorher prüfen, ob noch etwas gebraucht wird
-rm -rf ~/pi-dashboard/offsite                       # Übergabedateien laufender Aufgaben (meist leer)
+sudo rm -rf /var/lib/hostcore/restic-cache      # Zwischenspeicher von restic (kann einige hundert MB groß sein)
+sudo rm -rf /var/lib/hostcore/offsite-progress  # Fortschrittsanzeige
+sudo rm -rf /var/lib/hostcore/restore           # wiederhergestellte Dateien, vorher prüfen, ob noch etwas gebraucht wird
+rm -rf ~/hostcore/offsite                       # Übergabedateien laufender Aufgaben (meist leer)
 ```
 
 **5. restic und rclone deinstallieren** (nur wenn sie sonst niemand braucht, z. B. die Backup-Überwachung)

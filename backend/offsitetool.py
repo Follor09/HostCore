@@ -26,7 +26,7 @@ import tempfile
 import threading
 import time
 
-STATE_DIR = "/var/lib/pi-dashboard"
+STATE_DIR = "/var/lib/hostcore"
 RESTORE_ROOT = os.path.join(STATE_DIR, "restore")
 PROGRESS_DIR = os.path.join(STATE_DIR, "offsite-progress")   # root-owned, readable: <job>.json while a backup runs
 JOB_RE = re.compile(r"^[0-9a-f]{10}$")

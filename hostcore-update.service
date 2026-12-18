@@ -10,4 +10,4 @@ ExecStart=__SRC__/update.sh
 # A oneshot has no time limit: a git fetch hanging on a dead connection blocked the timer for good
 # (it starts no new run while one is active). pip on a Pi may take a while, so the limit is generous.
 TimeoutStartSec=20min
-Environment=PI_DASHBOARD_DIR=__DIR__
+Environment=HOSTCORE_DIR=__DIR__

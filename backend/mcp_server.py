@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.mcp")
+logger = logging.getLogger("hostcore.mcp")
 
 KEY = "mcp"
 _state: Dict[str, Any] = {"asgi": None, "task": None, "stop": None, "paths": [], "host": "", "error": "", "started": 0}

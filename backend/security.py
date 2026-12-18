@@ -25,9 +25,9 @@ from typing import Any, Dict, List, Optional
 
 import psutil
 
-logger = logging.getLogger("pi_dashboard.security")
+logger = logging.getLogger("hostcore.security")
 
-HELPER = "/var/lib/pi-dashboard/src/pi-helper.sh"
+HELPER = "/var/lib/hostcore/src/pi-helper.sh"
 DASHBOARD_PORT = 8000
 SSH_DAYS = 7
 SSH_MAX_LINES = 20000
@@ -173,7 +173,7 @@ def ssh_logins() -> Dict[str, Any]:
     stderr = res.stderr.lower()
     if not events and ("insufficient permissions" in stderr or "not seeing messages" in stderr):
         user = os.environ.get("USER", "$USER")
-        hint = f"Keine Berechtigung für System-Logs: sudo usermod -aG systemd-journal {user} && sudo systemctl restart raspberry-dashboard"
+        hint = f"Keine Berechtigung für System-Logs: sudo usermod -aG systemd-journal {user} && sudo systemctl restart hostcore"
 
     day_ago = now - 86400
     summary = {
@@ -857,7 +857,7 @@ def _read_ufw_log(since_ts: float) -> Dict[str, Any]:
         if fallback["events"]:
             return fallback
         user = os.environ.get("USER", "$USER")
-        hint = f"Keine Berechtigung für System-Logs: sudo usermod -aG systemd-journal {user} && sudo systemctl restart raspberry-dashboard"
+        hint = f"Keine Berechtigung für System-Logs: sudo usermod -aG systemd-journal {user} && sudo systemctl restart hostcore"
     return {"events": events, "hint": hint, "truncated": len(lines) >= TRAFFIC_MAX_LINES, "source": "journal"}
 
 

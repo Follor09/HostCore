@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.autoupdate")
+logger = logging.getLogger("hostcore.autoupdate")
 
 KEY = "auto_updates"
 LOG_KEY = "auto_update_log"

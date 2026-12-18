@@ -24,7 +24,7 @@ import history
 import retention
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.insights")
+logger = logging.getLogger("hostcore.insights")
 
 LEVELS = {"good": 0, "info": 1, "warning": 2, "critical": 3}
 FOLDER_MIN_KB = 50 * 1024           # folders below 50 MB are not stored

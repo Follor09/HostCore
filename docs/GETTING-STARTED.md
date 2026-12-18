@@ -9,10 +9,10 @@ HostCore has a lot of features. You don't need them all on day one – this is a
 curl -fsSL https://github.com/Follor09/HostCore/releases/latest/download/setup.sh | bash
 ```
 
-(Or by hand: `git clone https://github.com/Follor09/HostCore.git ~/pi-dashboard && ~/pi-dashboard/install.sh`.)
+(Or by hand: `git clone https://github.com/Follor09/HostCore.git ~/hostcore && ~/hostcore/install.sh`.)
 
 The script asks for the first administrator at the end. Then open `http://<server-ip>:8000` and sign in.
-Forgot the password? On the server: `~/pi-dashboard/set-password.sh` always works.
+Forgot the password? On the server: `~/hostcore/set-password.sh` always works.
 
 Optional, so the container pages have something to show:
 

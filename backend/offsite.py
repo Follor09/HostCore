@@ -33,7 +33,7 @@ from urllib.parse import urlsplit
 import settings_store
 import tasks
 
-logger = logging.getLogger("pi_dashboard.offsite")
+logger = logging.getLogger("hostcore.offsite")
 
 KEY = "offsite"
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,7 +60,7 @@ DATA_ROOTS = ("/home", "/srv", "/opt", "/mnt", "/media", "/data", "/var/www", "/
 PATH_RE = re.compile(r"^/[A-Za-z0-9._/@+ -]{1,250}$")
 SNAP_RE = re.compile(r"^([0-9a-f]{8,64}|latest)$")
 AUTH_PORT = 53682
-PROGRESS_DIR = "/var/lib/pi-dashboard/offsite-progress"   # written by offsitetool.py (root) while a backup runs
+PROGRESS_DIR = "/var/lib/hostcore/offsite-progress"   # written by offsitetool.py (root) while a backup runs
 PHASES = {"connect": "Verbinde mit dem Ziel", "backup": "Sichern", "prune": "Alte Stände aufräumen", "done": "Abschließen", "error": "Fehler"}
 _lock = threading.Lock()
 _auth: Dict[str, Any] = {}
@@ -195,7 +195,7 @@ def overview() -> Dict[str, Any]:
     _refresh_running()
     jobs = [_public(j) for j in _jobs()]
     return {"jobs": jobs, "tools": tools(), "providers": PROVIDERS, "sources": {k: {"label": v[0], "desc": v[1]} for k, v in SOURCES.items()},
-            "fields": FIELDS, "check_parts": CHECK_PARTS, "default_verify": DEFAULT_VERIFY, "problems": sum(1 for j in jobs if j["state"] in ("error", "overdue")), "restore_dir": "/var/lib/pi-dashboard/restore"}
+            "fields": FIELDS, "check_parts": CHECK_PARTS, "default_verify": DEFAULT_VERIFY, "problems": sum(1 for j in jobs if j["state"] in ("error", "overdue")), "restore_dir": "/var/lib/hostcore/restore"}
 
 
 def _clean_target(kind: str, f: Dict[str, Any], old: Dict[str, Any]) -> Dict[str, Any]:

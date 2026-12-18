@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 import history
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.anomalies")
+logger = logging.getLogger("hostcore.anomalies")
 
 KEY = "anomaly"
 WINDOW = 15 * 60             # the recent values that are judged

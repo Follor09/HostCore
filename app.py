@@ -108,7 +108,7 @@ import oidc
 import scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 
 
 @asynccontextmanager
@@ -149,7 +149,7 @@ async def lifespan(app: FastAPI):
 
 
 # No /docs, /redoc, /openapi.json: /api-doku (login) documents the API
-app = FastAPI(title="Raspberry Pi Server Dashboard", version="1.15.2", lifespan=lifespan,
+app = FastAPI(title="HostCore Dashboard", version="1.16.0", lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -438,9 +438,19 @@ async def api_about(request: Request):
     return data
 
 
+def _set_password_cmd() -> str:
+    """The command to set the first password, with this install's folder (~/pi-dashboard on servers
+    installed before the rename, ~/hostcore since)."""
+    home = os.path.expanduser("~")
+    path = os.path.join(BASE_DIR, "set-password.sh")
+    return "~" + path[len(home):] if path.startswith(home + "/") else path
+
+
 @app.get("/api/auth/status")
 async def api_auth_status(request: Request):
-    return {"configured": auth.is_configured(), "public_view": auth.public_view(), "sso_login": oidc.login_info(),
+    configured = auth.is_configured()
+    return {"configured": configured, "public_view": auth.public_view(), "sso_login": oidc.login_info(),
+            **({} if configured else {"set_password_cmd": _set_password_cmd()}),
             **_me(request.state.user)}
 
 
@@ -453,7 +463,7 @@ async def api_me(request: Request):
 async def api_login(req: LoginRequest, request: Request):
     ip = websec.client_ip(request)
     if not auth.is_configured():
-        raise HTTPException(status_code=503, detail="Noch kein Passwort gesetzt. Auf dem Server ausführen: ~/pi-dashboard/set-password.sh")
+        raise HTTPException(status_code=503, detail=f"Noch kein Passwort gesetzt. Auf dem Server ausführen: {_set_password_cmd()}")
     if not _same_origin(request):
         raise HTTPException(status_code=403, detail="Ungültige Herkunft der Anfrage.")
 

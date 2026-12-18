@@ -495,7 +495,7 @@ def journal_units() -> Dict[str, Any]:
 def _journal_hint(stderr: str, count: int) -> str:
     if "insufficient permissions" in stderr.lower() or (count == 0 and "not seeing messages from other users" in stderr.lower()):
         user = os.environ.get("USER", "$USER")
-        return f"Nur eigene Logs sichtbar. Für alle: sudo usermod -aG systemd-journal {user} && sudo systemctl restart raspberry-dashboard"
+        return f"Nur eigene Logs sichtbar. Für alle: sudo usermod -aG systemd-journal {user} && sudo systemctl restart hostcore"
     return ""
 
 
@@ -609,7 +609,7 @@ ROOT_CLEANUP = {
     "crash": ("Absturzberichte & Core-Dumps", "Aus /var/crash und /var/lib/systemd/coredump. Nur zur Fehlersuche nötig.", False),
 }
 USER_NPM = os.path.join(os.path.expanduser("~"), ".npm", "_cacache")
-_HELPER = "/var/lib/pi-dashboard/src/pi-helper.sh"
+_HELPER = "/var/lib/hostcore/src/pi-helper.sh"
 
 
 def _cleanup_helper(*args: str, timeout: float = 60) -> str:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start the dashboard by hand, e.g. for development on your own machine.
-# On a server it runs as the systemd service raspberry-dashboard (see install.sh) - not via this script.
+# On a server it runs as the systemd service hostcore (see install.sh) - not via this script.
 #   ./start.sh            like the service: port 8000, no auto-reload
 #   DEV=1 ./start.sh      development: restarts on every change of a .py file (not on a server -
 #                         an auto-update would restart it mid-request, and it costs CPU on a Pi)

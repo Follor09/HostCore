@@ -19,7 +19,7 @@ import httpx
 
 import history
 
-logger = logging.getLogger("pi_dashboard.latency")
+logger = logging.getLogger("hostcore.latency")
 
 INTERVAL = 300
 HOST_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")

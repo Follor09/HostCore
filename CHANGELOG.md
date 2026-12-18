@@ -4,6 +4,11 @@ Releases are tags `vX.Y.Z`; installs on the stable update channel only follow th
 
 ## Unreleased
 
+## v1.16.0 – 2026-12-18
+
+### Changed
+- **Renamed to HostCore everywhere:** the dashboard service is now `hostcore` (was `raspberry-dashboard`), the updater `hostcore-update.service`/`.timer` (was `pi-dashboard-update`), apt and country blocking `hostcore-apt@`/`hostcore-geoblock`, package jobs `hostcore-pkg`; root's folder is `/var/lib/hostcore` (was `/var/lib/pi-dashboard`), runtime status `/run/hostcore`, sudo rules `/etc/sudoers.d/hostcore`, quick actions `~/hostcore-actions`, logger names `hostcore.*`, new installs clone to `~/hostcore`. **Existing servers move over on their own** with this update: install.sh moves the root folder and leaves a link at the old path (old paths, settings and commands keep working), replaces the old units (the new service stops the old one as it starts, so port 8000 changes hands in one step; country blocking stays enabled if it was), writes the new sudo rules and removes the old file. If that run is interrupted, the next update run finishes it (at most once an hour); `doctor.sh` shows an unfinished move and offers install.sh. The dashboard folder (usually `~/pi-dashboard`) stays where it is – the login page and messages name the real folder; an existing `~/pi-dashboard-actions` keeps working; setup.sh run again on an existing server keeps its folder.
+
 ## v1.15.2 – 2026-12-18
 
 ### Fixed

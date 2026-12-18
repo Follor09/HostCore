@@ -31,7 +31,7 @@ from typing import Any, Dict, List, Optional
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.gitops")
+logger = logging.getLogger("hostcore.gitops")
 
 KEY = "gitops"
 EVENTS_KEY = "gitops_events"

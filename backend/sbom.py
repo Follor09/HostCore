@@ -25,7 +25,7 @@ import time
 import uuid
 from typing import Any, Dict, List
 
-logger = logging.getLogger("pi_dashboard.sbom")
+logger = logging.getLogger("hostcore.sbom")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGES_FILE = os.path.join(BASE_DIR, "sbom_images.json")

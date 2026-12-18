@@ -16,10 +16,23 @@ set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 
-STATE=/var/lib/pi-dashboard
+STATE=/var/lib/hostcore
 SRC="$STATE/src"
 CRED="$STATE/github-credentials"
-SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Renamed to HostCore (v1.16.0): root's folder moves from /var/lib/pi-dashboard (root copy, trust
+# anchor, token, country list, backup cache). A link stays behind, so old paths keep working -
+# also for this script, when the updater of the old version started it from there.
+OLD_STATE=/var/lib/pi-dashboard
+if [ -d "$OLD_STATE" ] && [ ! -L "$OLD_STATE" ] && [ ! -e "$STATE" ]; then
+    mv "$OLD_STATE" "$STATE"
+    ln -s "$STATE" "$OLD_STATE"
+    echo "📦 Moved $OLD_STATE -> $STATE"
+fi
+# -P: through that link, the root copy is still recognised as the root copy
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# The updater before v1.16.0 passes the folder as PI_DASHBOARD_DIR
+HOSTCORE_DIR="${HOSTCORE_DIR:-${PI_DASHBOARD_DIR:-}}"
 
 # Options: --agent, --from <ip|net|domain>
 AGENT_FROM=""
@@ -61,7 +74,7 @@ python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
 # Dashboard folder (the user's clone): where this script was started from, or - when
 # running from the root copy - what the last install recorded.
 if [ "$SELF" = "$SRC" ]; then
-    DIR="${PI_DASHBOARD_DIR:-$(cat "$STATE/dir" 2>/dev/null || true)}"
+    DIR="${HOSTCORE_DIR:-$(cat "$STATE/dir" 2>/dev/null || true)}"
 else
     DIR="$SELF"
 fi
@@ -115,7 +128,7 @@ if [ "$SELF" != "$SRC" ]; then
     echo "$DIR" > "$STATE/dir"
 
     # Continue with the GitHub version of this script
-    exec env PI_DASHBOARD_DIR="$DIR" "$SRC/install.sh" "$@"
+    exec env HOSTCORE_DIR="$DIR" "$SRC/install.sh" "$@"
 fi
 
 # --- From here on: running from the root copy ---------------------------------------
@@ -123,7 +136,7 @@ src_git_install() { git -C "$SRC" "$@"; }
 # Signed releases (update-lib.sh): store the release keys once as trust anchor (root-owned) -
 # from then on update.sh installs only releases signed with them on the stable channel - and
 # follow a key change brought by a release signed with the old key. A fork with unsigned
-# releases gets no anchor; /var/lib/pi-dashboard/allowed_signers.off turns it off.
+# releases gets no anchor; /var/lib/hostcore/allowed_signers.off turns it off.
 if [ -f "$SRC/update-lib.sh" ]; then
     # shellcheck source=update-lib.sh
     . "$SRC/update-lib.sh"
@@ -165,7 +178,20 @@ if [ -n "$AGENT_TOKEN" ] && command -v ufw >/dev/null && ufw status | grep -q '^
 fi
 
 echo "⚙️  Installing systemd units..."
-for unit in raspberry-dashboard.service pi-dashboard-update.service pi-dashboard-update.timer pi-dashboard-apt@.service pi-dashboard-geoblock.service; do
+# Renamed to HostCore (v1.16.0): take the old units out. Nothing is stopped here - the old update
+# service may be what runs this script, and the old dashboard is stopped by starting hostcore.service
+# below (Conflicts=), so the port changes hands in one step. Country blocking stays as it was.
+GEO_WAS_ON=""
+systemctl is-enabled --quiet pi-dashboard-geoblock.service 2>/dev/null && GEO_WAS_ON=1
+for old in raspberry-dashboard.service pi-dashboard-update.timer pi-dashboard-update.service pi-dashboard-apt@.service pi-dashboard-geoblock.service; do
+    [ -e "/etc/systemd/system/$old" ] || continue
+    systemctl disable --quiet "$old" 2>/dev/null || true
+    rm -f "/etc/systemd/system/$old"
+    echo "   old unit $old removed"
+done
+# A timer stopped does not touch a run of its service that is in progress
+systemctl stop pi-dashboard-update.timer 2>/dev/null || true
+for unit in hostcore.service hostcore-update.service hostcore-update.timer hostcore-apt@.service hostcore-geoblock.service; do
     sed -e "s|__USER__|$OWNER|g" -e "s|__DIR__|$DIR|g" -e "s|__SRC__|$SRC|g" "$SRC/$unit" > "/etc/systemd/system/$unit"
 done
 
@@ -197,13 +223,13 @@ fi
 # Narrow sudo rules: restart the dashboard (Update button / webhook), run apt via its
 # systemd unit (System-Updates panel), read NVMe SMART data
 SYSTEMCTL="$(command -v systemctl)"
-SUDOERS=/etc/sudoers.d/pi-dashboard-restart
+SUDOERS=/etc/sudoers.d/hostcore
 {
-    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL restart raspberry-dashboard"
-    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL start --no-block pi-dashboard-apt@update.service"
-    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL start --no-block pi-dashboard-apt@upgrade.service"
+    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL restart hostcore"
+    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL start --no-block hostcore-apt@update.service"
+    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL start --no-block hostcore-apt@upgrade.service"
     # Service tiles: start/stop/restart exactly the units the dashboard tracks, plus "run update now"
-    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL start --no-block pi-dashboard-update.service"
+    echo "$OWNER ALL=(root) NOPASSWD: $SYSTEMCTL start --no-block hostcore-update.service"
     # Storage cleanup: exactly these two commands
     echo "$OWNER ALL=(root) NOPASSWD: $(command -v journalctl) --vacuum-time=14d"
     echo "$OWNER ALL=(root) NOPASSWD: $(command -v apt-get) clean"
@@ -225,11 +251,15 @@ SUDOERS=/etc/sudoers.d/pi-dashboard-restart
     fi
 } > "$SUDOERS.tmp"
 visudo -cqf "$SUDOERS.tmp" && mv "$SUDOERS.tmp" "$SUDOERS" && chmod 440 "$SUDOERS"
+# Rules file before v1.16.0 (only once the new one is in place)
+[ -s "$SUDOERS" ] && rm -f /etc/sudoers.d/pi-dashboard-restart
 
 systemctl daemon-reload
-systemctl enable --now pi-dashboard-update.timer
-systemctl enable raspberry-dashboard
-systemctl restart raspberry-dashboard
+systemctl enable --now hostcore-update.timer
+[ -n "$GEO_WAS_ON" ] && systemctl enable --quiet hostcore-geoblock.service
+systemctl enable hostcore
+# Also stops a dashboard still running under its old name (raspberry-dashboard, Conflicts=)
+systemctl restart hostcore
 
 # Login: ask for a password on first install (interactive runs only) - an agent has no login
 if [ -z "$AGENT_TOKEN" ] && [ ! -f "$DIR/auth.json" ]; then
@@ -251,4 +281,4 @@ if [ -n "$AGENT_TOKEN" ]; then
 else
 echo "✅ Done! Dashboard: http://${IP}:8000"
 fi
-echo "🔄 Auto-update: checks GitHub every minute -> journalctl -u pi-dashboard-update -f"
+echo "🔄 Auto-update: checks GitHub every minute -> journalctl -u hostcore-update -f"

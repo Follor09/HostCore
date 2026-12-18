@@ -1,5 +1,5 @@
 """
-Custom quick actions: executable scripts in ~/pi-dashboard-actions become buttons.
+Custom quick actions: executable scripts in ~/hostcore-actions become buttons.
 
 Each script may describe itself in its first lines:
     # name: Backup starten
@@ -16,7 +16,17 @@ import os
 import re
 from typing import Any, Dict, List
 
-ACTIONS_DIR = os.environ.get("PI_DASHBOARD_ACTIONS", os.path.expanduser("~/pi-dashboard-actions"))
+def _actions_dir() -> str:
+    """~/hostcore-actions; before the rename to HostCore (v1.16.0) ~/pi-dashboard-actions - an
+    existing old folder keeps working as long as there is no new one."""
+    env = os.environ.get("HOSTCORE_ACTIONS") or os.environ.get("PI_DASHBOARD_ACTIONS")
+    if env:
+        return env
+    new, old = os.path.expanduser("~/hostcore-actions"), os.path.expanduser("~/pi-dashboard-actions")
+    return old if os.path.isdir(old) and not os.path.isdir(new) else new
+
+
+ACTIONS_DIR = _actions_dir()
 DEFAULT_TIMEOUT = 300
 MAX_TIMEOUT = 3600
 MAX_OUTPUT = 200_000           # characters kept per run (the tail)

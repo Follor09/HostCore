@@ -7,7 +7,7 @@
 #   ... | bash -s -- --agent --from 192.168.1.10      agent for a main dashboard
 #
 # Options: --user <name>   who owns the dashboard (default: you; as plain root: "hostcore", created if missing)
-#          --dir <path>    where to clone (default: ~<user>/pi-dashboard)
+#          --dir <path>    where to clone (default: ~<user>/hostcore)
 #          --main          newest commit on main instead of the newest release
 #          everything else (--agent, --from <ip>) goes to install.sh
 
@@ -53,7 +53,14 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
     echo "   Kein Passwort gesetzt – Anmeldung per SSH-Key oder später: sudo passwd $USER_NAME"
 fi
 USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
-DIR="${DIR:-$USER_HOME/pi-dashboard}"
+# Run again on a server that has HostCore already: keep its folder (~/pi-dashboard before v1.16.0)
+if [ -z "$DIR" ]; then
+    for f in /var/lib/hostcore/dir /var/lib/pi-dashboard/dir; do
+        old="$(cat "$f" 2>/dev/null || true)"
+        if [ -n "$old" ] && [ -d "$old/.git" ] && [ "$(stat -c %U "$old")" = "$USER_NAME" ]; then DIR="$old"; break; fi
+    done
+fi
+DIR="${DIR:-$USER_HOME/hostcore}"
 
 as_user() {
     if [ "$(id -un)" = "$USER_NAME" ]; then

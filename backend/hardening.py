@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.hardening")
+logger = logging.getLogger("hostcore.hardening")
 
 RESULT_KEY = "hardening"
 CHECK_INTERVAL = 24 * 3600

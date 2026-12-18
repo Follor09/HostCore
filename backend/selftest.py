@@ -30,13 +30,13 @@ from typing import Any, Dict, List, Optional
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.selftest")
+logger = logging.getLogger("hostcore.selftest")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULT_KEY = "selftest"
 CHECK_INTERVAL = 24 * 3600
-ROOT_SRC = "/var/lib/pi-dashboard/src"
-SUDOERS = "/etc/sudoers.d/pi-dashboard-restart"
+ROOT_SRC = "/var/lib/hostcore/src"
+SUDOERS = "/etc/sudoers.d/hostcore"
 SENSITIVE = ["auth.json", "sessions.json", "settings.json", "agent.json", "vulns.json", "mcp_calls.json", ".env", ".git/github-credentials"]
 JSON_FILES = ["settings.json", "auth.json", "board_history.json", "wiki.json"]
 GROUPS = ["Dienst & Updates", "Rechte & Dateien", "Umgebung", "Verbindungen"]
@@ -79,22 +79,22 @@ def _service_checks() -> List[Dict[str, Any]]:
     out = []
     if not _systemd():
         return [_r("systemd", g, "systemd", "skip", "Kein systemd – Dienst und Update-Timer werden nicht geprüft.")]
-    _, state, _ = _run(["systemctl", "is-active", "raspberry-dashboard"])
+    _, state, _ = _run(["systemctl", "is-active", "hostcore"])
     out.append(_r("service", g, "Dashboard-Dienst", "ok" if state == "active" else "warning",
-                  "läuft als systemd-Dienst" if state == "active" else f"Dienst raspberry-dashboard ist „{state or 'unbekannt'}“ – das Dashboard läuft wohl von Hand gestartet und startet nach einem Neustart nicht von selbst.",
+                  "läuft als systemd-Dienst" if state == "active" else f"Dienst hostcore ist „{state or 'unbekannt'}“ – das Dashboard läuft wohl von Hand gestartet und startet nach einem Neustart nicht von selbst.",
                   "" if state == "active" else f"{BASE_DIR}/install.sh"))
-    _, timer, _ = _run(["systemctl", "is-active", "pi-dashboard-update.timer"])
+    _, timer, _ = _run(["systemctl", "is-active", "hostcore-update.timer"])
     if timer != "active":
         out.append(_r("timer", g, "Auto-Update-Timer", "warning", "Der Timer ist aus – Commits kommen nicht mehr automatisch auf den Server.",
-                      "sudo systemctl enable --now pi-dashboard-update.timer"))
+                      "sudo systemctl enable --now hostcore-update.timer"))
     else:
-        _, props, _ = _run(["systemctl", "show", "pi-dashboard-update.service", "-p", "Result", "-p", "ExecMainStatus", "-p", "ExecMainExitTimestamp"])
+        _, props, _ = _run(["systemctl", "show", "hostcore-update.service", "-p", "Result", "-p", "ExecMainStatus", "-p", "ExecMainExitTimestamp"])
         p = dict(line.split("=", 1) for line in props.splitlines() if "=" in line)
         ok = p.get("Result", "success") == "success" and p.get("ExecMainStatus", "0") in ("0", "")
         last = p.get("ExecMainExitTimestamp", "")
         out.append(_r("timer", g, "Auto-Update-Timer", "ok" if ok else "warning",
                       ("aktiv" + (f", letzter Lauf {last}" if last else "")) if ok else f"Letzter Lauf fehlgeschlagen (Status {p.get('ExecMainStatus', '?')}, {p.get('Result', '?')}).",
-                      "" if ok else "journalctl -u pi-dashboard-update -n 50 --no-pager"))
+                      "" if ok else "journalctl -u hostcore-update -n 50 --no-pager"))
     # Root copy that update.sh, apt-run.sh and the helper run from
     try:
         st = os.stat(ROOT_SRC)
@@ -237,7 +237,7 @@ def _db_checks() -> List[Dict[str, Any]]:
     out.append(_r("sampling", g, "Messwerte", "ok" if age < 300 else "warning",
                   "werden jede Minute gespeichert" if age < 300 else
                   ("Noch keine Messwerte gespeichert." if not last else f"Letzter Messwert vor {int(age // 60)} Min. – die Aufzeichnung hängt."),
-                  "" if age < 300 else "sudo systemctl restart raspberry-dashboard"))
+                  "" if age < 300 else "sudo systemctl restart hostcore"))
     return out
 
 
@@ -310,7 +310,7 @@ def _env_checks() -> List[Dict[str, Any]]:
         denied = "permission denied" in (err or "").lower()
         out.append(_r("docker", g, "Docker-Zugriff", "ok" if rc == 0 else "warning",
                       "Docker erreichbar" if rc == 0 else ("Kein Zugriff auf den Docker-Socket – Container-Bereiche bleiben leer." if denied else f"Docker antwortet nicht: {(err or '').splitlines()[-1][:140] if err else rc}"),
-                      f"sudo usermod -aG docker {pwd.getpwuid(os.getuid()).pw_name} && sudo systemctl restart raspberry-dashboard" if denied else ("sudo systemctl status docker" if rc else "")))
+                      f"sudo usermod -aG docker {pwd.getpwuid(os.getuid()).pw_name} && sudo systemctl restart hostcore" if denied else ("sudo systemctl status docker" if rc else "")))
     if shutil.which("k3s") or shutil.which("kubectl"):
         import homelab
         env = homelab._kube_env()

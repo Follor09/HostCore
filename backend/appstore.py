@@ -44,7 +44,7 @@ REFRESH_SECONDS = 24 * 3600
 LOGO_HOSTS = ("raw.githubusercontent.com", "github.com", "avatars.githubusercontent.com")
 LOGO_MAX_BYTES = 512 * 1024
 
-logger = logging.getLogger("pi_dashboard.appstore")
+logger = logging.getLogger("hostcore.appstore")
 
 
 class AppStoreError(Exception):
@@ -534,7 +534,7 @@ def _build(v: Dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-_BLOCKED_MOUNTS = ("/etc", "/root", "/boot", "/proc", "/sys", "/dev", "/var/lib/pi-dashboard", "/var/run", "/run")
+_BLOCKED_MOUNTS = ("/etc", "/root", "/boot", "/proc", "/sys", "/dev", "/var/lib/hostcore", "/var/lib/pi-dashboard", "/var/run", "/run")
 
 
 def _check_folder(label: str, value: str) -> str:

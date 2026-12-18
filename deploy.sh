@@ -12,21 +12,21 @@ if [ -z "$PI_TARGET" ]; then
     read -p "SSH-Ziel deines Servers (z.B. pi@raspberrypi.local oder admin@server): " PI_TARGET
 fi
 if [ -z "$REPO_URL" ]; then
-    read -p "GitHub-Repo URL (z.B. https://github.com/USER/pi-dashboard.git): " REPO_URL
+    read -p "GitHub-Repo URL (z.B. https://github.com/USER/HostCore.git): " REPO_URL
 fi
 if [ -z "$PI_TARGET" ] || [ -z "$REPO_URL" ]; then
     echo "❌ Server-Ziel und Repo-URL werden benötigt. Abbruch."
     exit 1
 fi
 
-echo "🚀 Installiere ${REPO_URL} auf ${PI_TARGET}:~/pi-dashboard..."
+echo "🚀 Installiere ${REPO_URL} auf ${PI_TARGET}:~/hostcore..."
 ssh -t "$PI_TARGET" "
     set -e
     command -v git >/dev/null || sudo apt-get install -y git python3-venv
-    if [ -d ~/pi-dashboard/.git ]; then
-        git -C ~/pi-dashboard pull --ff-only
+    if [ -d ~/hostcore/.git ]; then
+        git -C ~/hostcore pull --ff-only
     else
-        git clone '$REPO_URL' ~/pi-dashboard
+        git clone '$REPO_URL' ~/hostcore
     fi
-    ~/pi-dashboard/install.sh
+    ~/hostcore/install.sh
 "

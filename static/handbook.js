@@ -59,8 +59,8 @@
       ['Schnittstellen', Object.entries(h.interfaces || {}).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ')],
       ['Dashboard', h.dashboard_dir]]));
     doc.appendChild(el('h3', '', t('Dashboard neu installieren')));
-    doc.appendChild(raw('pre', 'hb-cmd', `git clone ${h.repo || '<Repository>'} ~/pi-dashboard\n~/pi-dashboard/install.sh`));
-    doc.appendChild(el('p', '', `${t('Danach settings.json, auth.json, history.db und die Ordner gitops-env/ und db-dumps/ aus der Sicherung zurückholen und den Dienst neu starten')}: sudo systemctl restart raspberry-dashboard`));
+    doc.appendChild(raw('pre', 'hb-cmd', `git clone ${h.repo || '<Repository>'} ~/hostcore\n~/hostcore/install.sh`));
+    doc.appendChild(el('p', '', `${t('Danach settings.json, auth.json, history.db und die Ordner gitops-env/ und db-dumps/ aus der Sicherung zurückholen und den Dienst neu starten')}: sudo systemctl restart hostcore`));
 
     doc.appendChild(el('h2', '', t('Wiederanlauf-Reihenfolge')));
     const ol = el('ol');

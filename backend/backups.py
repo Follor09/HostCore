@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.backups")
+logger = logging.getLogger("hostcore.backups")
 
 KEY = "backups"
 STATUS_KEY = "backup_status"

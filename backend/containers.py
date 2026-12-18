@@ -22,7 +22,7 @@ import history
 import homelab
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.containers")
+logger = logging.getLogger("hostcore.containers")
 
 CACHE_TTL = 8
 _cache: Dict[str, Any] = {}
@@ -413,7 +413,7 @@ def _docker_list() -> Dict[str, Any]:
         err = res.stderr.strip()
         if "permission denied" in err.lower():
             return {"available": True, "containers": [], "error": "Keine Berechtigung für Docker.",
-                    "hint": f"sudo usermod -aG docker {_me()} && sudo systemctl restart raspberry-dashboard"}
+                    "hint": f"sudo usermod -aG docker {_me()} && sudo systemctl restart hostcore"}
         return {"available": True, "containers": [], "error": err[:300] or "docker ps fehlgeschlagen"}
     containers = []
     for line in res.stdout.splitlines():

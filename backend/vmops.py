@@ -31,7 +31,7 @@ import settings_store
 import tasks
 import vms
 
-logger = logging.getLogger("pi_dashboard.vmops")
+logger = logging.getLogger("hostcore.vmops")
 
 TEMPLATES_KEY = "vm_templates"
 SCHEDULES_KEY = "vm_schedules"

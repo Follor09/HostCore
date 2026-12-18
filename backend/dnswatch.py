@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 import nettools
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.dnswatch")
+logger = logging.getLogger("hostcore.dnswatch")
 
 KEY = "dns_watch"
 STATE_KEY = "dns_watch_state"

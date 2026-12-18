@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.dbmonitor")
+logger = logging.getLogger("hostcore.dbmonitor")
 
 KEY = "db_monitor"
 SIZES_KEY = "db_sizes"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Pull new commits from GitHub and restart the dashboard if anything changed.
-# Runs every minute via pi-dashboard-update.timer (as root). Manual:
-#   sudo systemctl start pi-dashboard-update.service
+# Runs every minute via hostcore-update.timer (as root). Manual:
+#   sudo systemctl start hostcore-update.service
 #
-# Runs from root's own clone (/var/lib/pi-dashboard/src, see install.sh). Two copies
+# Runs from root's own clone (/var/lib/hostcore/src, see install.sh). Two copies
 # are updated: the root copy (root-run scripts + unit files, only ever from GitHub)
 # and the dashboard folder (the running app, updated as its owner).
 
@@ -11,10 +11,19 @@ set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 
-STATE=/var/lib/pi-dashboard
+STATE=/var/lib/hostcore
 SRC="$STATE/src"
 CRED="$STATE/github-credentials"
-SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Renamed to HostCore (v1.16.0): root's folder moved from /var/lib/pi-dashboard - normally
+# install.sh does that, this only catches a server where it did not get that far
+OLD_STATE=/var/lib/pi-dashboard
+if [ -d "$OLD_STATE" ] && [ ! -L "$OLD_STATE" ] && [ ! -e "$STATE" ]; then
+    mv "$OLD_STATE" "$STATE"
+    ln -s "$STATE" "$OLD_STATE"
+    echo "📦 Moved $OLD_STATE -> $STATE"
+fi
+# -P: started through that link (old unit file), this is still the root copy
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # Started from the dashboard folder (old habit): hand over to the root copy
 if [ "$SELF" != "$SRC" ]; then
     [ -x "$SRC/update.sh" ] || { echo "❌ No root copy yet - run ./install.sh first."; exit 1; }
@@ -25,11 +34,25 @@ fi
 # blocking before v1.13.1 set it to 700, after which every helper call said "Helfer fehlt"
 [ "$(stat -c %a "$STATE")" = 755 ] || chmod 755 "$STATE"
 
-DIR="${PI_DASHBOARD_DIR:-$(cat "$STATE/dir" 2>/dev/null || true)}"
+DIR="${HOSTCORE_DIR:-${PI_DASHBOARD_DIR:-$(cat "$STATE/dir" 2>/dev/null || true)}}"
 [ -d "$DIR/.git" ] || { echo "❌ Dashboard folder unknown - run install.sh."; exit 1; }
+
+# Renamed to HostCore (v1.16.0): the update to it re-runs install.sh, which swaps the units. If
+# that run did not finish (old unit or sudo rules still there, new units missing), run it again -
+# at most once an hour; the old timer, still loaded in systemd, keeps starting this script meanwhile.
+if [ -e /etc/systemd/system/raspberry-dashboard.service ] || [ -e /etc/sudoers.d/pi-dashboard-restart ] \
+   || [ ! -e /etc/systemd/system/hostcore.service ] || [ ! -e /etc/systemd/system/hostcore-update.timer ]; then
+    stamp="$STATE/rename-tried"
+    if [ ! -f "$stamp" ] || [ -z "$(find "$stamp" -mmin -60 2>/dev/null)" ]; then
+        touch "$stamp"
+        echo "⚙️  Units still under their old names - re-running install.sh..."
+        HOSTCORE_DIR="$DIR" "$SRC/install.sh"
+        exit 0
+    fi
+fi
 OWNER="$(stat -c %U "$DIR")"
 OWNER_HOME="$(getent passwd "$OWNER" | cut -d: -f6)"
-SERVICE="raspberry-dashboard"
+SERVICE="hostcore"
 
 # git/pip in the dashboard folder run as its owner so file ownership and SSH keys stay correct.
 # setpriv instead of sudo: no PAM session, so the journal isn't flooded every minute.
@@ -162,7 +185,7 @@ if [ "$SRC_OLD" != "$SRC_NEW" ]; then
     # Units, sudo rules (built from services_manager.py) or install.sh itself changed
     if grep -qE '\.(service|timer)$|^install\.sh$|^(backend/)?services_manager\.py$' <<<"$CHANGED"; then
         echo "⚙️  Setup changed, re-running install.sh..."
-        PI_DASHBOARD_DIR="$DIR" "$SRC/install.sh"
+        HOSTCORE_DIR="$DIR" "$SRC/install.sh"
         RESTART=0  # install.sh restarts the dashboard
     fi
 fi

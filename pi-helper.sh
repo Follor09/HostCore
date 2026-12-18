@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Root helper for the dashboard's firewall (ufw) and fail2ban panels.
-# Allowed via sudo *only* from root's own repo copy (/var/lib/pi-dashboard/src, see
+# Allowed via sudo *only* from root's own repo copy (/var/lib/hostcore/src, see
 # install.sh), so the dashboard user can't change it. Every argument is checked
 # against a strict pattern here - the dashboard is not trusted to send clean input.
 #
@@ -18,7 +18,7 @@
 #   pi-helper.sh geoblock-status
 #   pi-helper.sh geoblock-apply < networks      one CIDR per line (IPv4 + IPv6), loaded into ipsets
 #   pi-helper.sh geoblock-clear
-#   pi-helper.sh geoblock-boot                  (pi-dashboard-geoblock.service, before ufw starts)
+#   pi-helper.sh geoblock-boot                  (hostcore-geoblock.service, before ufw starts)
 #   pi-helper.sh ufw-delete <rule-number>
 #   pi-helper.sh ufw-preset <k3s|netbird|web>
 #   pi-helper.sh fan-curve set <t0> <t1> <t2> <t3> <s0> <s1> <s2> <s3>   (m°C, PWM 0-255)
@@ -29,7 +29,7 @@
 #   pi-helper.sh malware-scan rkhunter          rootkit check, prints warnings
 #   pi-helper.sh malware-scan rkhunter-baseline rkhunter's reference after system updates
 #   pi-helper.sh offsite <backup|snapshots|check> < spec      off-site backup with restic (backend/offsitetool.py checks everything)
-#   pi-helper.sh offsite restore <snapshot> [<path>] < spec   into /var/lib/pi-dashboard/restore/ (root only)
+#   pi-helper.sh offsite restore <snapshot> [<path>] < spec   into /var/lib/hostcore/restore/ (root only)
 #   pi-helper.sh cleanup sizes                 storage cleanup: what can be freed (backend/cleanuptool.py decides the files)
 #   pi-helper.sh cleanup run <item>            snap|autoremove|varlog|docker_logs|crash|k3s_images
 #   pi-helper.sh falco-setup                    Falco from its signed package source, modern eBPF, JSON output
@@ -66,7 +66,7 @@ is_ip() {  # IPv4/IPv6 address, optionally with /prefix
 
 need() { command -v "$1" >/dev/null || die "$1 ist nicht installiert."; }
 
-GEO_FILE=/var/lib/pi-dashboard/geoblock.ipset
+GEO_FILE=/var/lib/hostcore/geoblock.ipset
 V4_CIDR='([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])'
 V6_CIDR='[0-9a-f:]{2,39}/([0-9]|[1-9][0-9]|1[01][0-9]|12[0-8])'
 
@@ -200,13 +200,13 @@ case "$CMD" in
         ipset swap picore-geo6-new picore-geo6
         ipset destroy picore-geo4-new
         ipset destroy picore-geo6-new
-        # Saved for boot (pi-dashboard-geoblock.service loads it before ufw starts). The file is
+        # Saved for boot (hostcore-geoblock.service loads it before ufw starts). The file is
         # root-only; its folder must stay 755 - the dashboard user reaches pi-helper.sh through it
         # (an "install -d -m 700" here locked the folder and the helper looked missing)
         ( umask 077; ipset save picore-geo4 > "$GEO_FILE.tmp" )
         ipset save picore-geo6 >> "$GEO_FILE.tmp"
         mv "$GEO_FILE.tmp" "$GEO_FILE"
-        systemctl enable --quiet pi-dashboard-geoblock.service 2>/dev/null || true
+        systemctl enable --quiet hostcore-geoblock.service 2>/dev/null || true
         if ! grep -q '^# HostCore geoblock start' /etc/ufw/before.rules; then
             geo_rules add
             ufw status | grep -q '^Status: active' && ufw reload >/dev/null
@@ -222,7 +222,7 @@ case "$CMD" in
             ipset destroy picore-geo6 2>/dev/null || true
         fi
         rm -f "$GEO_FILE"
-        systemctl disable --quiet pi-dashboard-geoblock.service 2>/dev/null || true
+        systemctl disable --quiet hostcore-geoblock.service 2>/dev/null || true
         echo "ok"
         ;;
     geoblock-boot)
@@ -268,14 +268,14 @@ case "$CMD" in
                 esac
             done
         fi
-        STATE=/run/pi-dashboard
+        STATE=/run/hostcore
         if [ "$CMD" = apt-pkg ]; then
-            for U in pi-dashboard-apt@update pi-dashboard-apt@upgrade pi-dashboard-pkg; do
+            for U in hostcore-apt@update hostcore-apt@upgrade hostcore-pkg; do
                 systemctl is-active --quiet "$U.service" && die "apt läuft gerade schon."
             done
             SELF="$(readlink -f "$0")"
-            systemctl reset-failed pi-dashboard-pkg.service 2>/dev/null || true
-            systemd-run --unit=pi-dashboard-pkg --collect --quiet --setenv=DEBIAN_FRONTEND=noninteractive \
+            systemctl reset-failed hostcore-pkg.service 2>/dev/null || true
+            systemd-run --unit=hostcore-pkg --collect --quiet --setenv=DEBIAN_FRONTEND=noninteractive \
                 "$SELF" apt-pkg-run "$ACTION" "$@"
             echo "started"
             exit 0
@@ -385,7 +385,7 @@ case "$CMD" in
         # the new group applies. Safe to run again.
         need virsh
         getent group libvirt >/dev/null || die "Gruppe libvirt fehlt – Paket libvirt-daemon-system installieren."
-        DIR="$(cat /var/lib/pi-dashboard/dir 2>/dev/null || true)"
+        DIR="$(cat /var/lib/hostcore/dir 2>/dev/null || true)"
         [ -d "$DIR" ] || die "Dashboard-Ordner unbekannt – install.sh erneut ausführen."
         OWNER="$(stat -c %U "$DIR")"
         [ "$OWNER" != root ] || die "Dashboard läuft als root."
@@ -406,7 +406,7 @@ case "$CMD" in
         $V pool-autostart default >/dev/null
         $V pool-info default | grep -q '^State: *running' || $V pool-start default >/dev/null
         echo "✔ Speicher-Pool default (/var/lib/libvirt/images)"
-        systemd-run --on-active=3 --collect --quiet systemctl restart raspberry-dashboard.service || true
+        systemd-run --on-active=3 --collect --quiet systemctl restart hostcore.service || true
         echo "ok"
         ;;
     fim-scan)

@@ -67,7 +67,7 @@
     'Bitte Benutzername und Passwort eingeben.': 'Please enter username and password.',
     'Benutzername oder Passwort falsch.': 'Wrong username or password.', 'Anmeldung fehlgeschlagen.': 'Login failed.',
     'Noch kein Passwort gesetzt. Auf dem Server per SSH ausführen:': 'No password set yet. Run on the server via SSH:',
-    'Noch kein Passwort gesetzt. Auf dem Server ausführen: ~/pi-dashboard/set-password.sh': 'No password set yet. Run on the server: ~/pi-dashboard/set-password.sh',
+    'Noch kein Passwort gesetzt. Auf dem Server ausführen: ~/hostcore/set-password.sh': 'No password set yet. Run on the server: ~/hostcore/set-password.sh',
 
     // --- Header
     'Live WebSocket': 'Live WebSocket', 'Verbindung getrennt': 'Connection lost', 'Neustart': 'Reboot', 'Herunterfahren': 'Shut down',

@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.stackcheck")
+logger = logging.getLogger("hostcore.stackcheck")
 
 IGNORE_KEY = "stack_check_ignore"
 RESULT_KEY = "stack_check_result"   # kept across restarts: otherwise every start re-checks all stacks

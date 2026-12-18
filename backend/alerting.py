@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.alerting")
+logger = logging.getLogger("hostcore.alerting")
 
 KEY = "alerting"
 ALERTS_KEY = "alerts"

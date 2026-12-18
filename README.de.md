@@ -23,17 +23,17 @@ Ein schlankes, hochmodernes **Server- & Homelab-Dashboard** für Linux-Server (D
   - **Arbeitsspeicher (RAM) & SWAP:** Belegt / Frei / Gesamt mit MB-Genauigkeit.
   - **Netzwerk & Durchsatz:** Live Download- und Upload-Rate (KB/s bzw. MB/s) mit Datentraffic.
 - **Verlauf (24h / 7 Tage):** CPU, Temperatur, RAM, Netzwerk und Lüfterstufe werden jede Minute in `history.db` (SQLite, ~0,5 MB) gespeichert und 7 Tage aufbewahrt – als Diagramm mit Hover-Details und Tabellenansicht.
-- **System-Updates:** Anzahl ausstehender apt-Pakete (Sicherheitsupdates hervorgehoben) und Hinweis, wenn ein Neustart nötig ist. Ein Klick auf die Kachel öffnet die Detailansicht mit allen Paketen und den Buttons *Paketlisten aktualisieren* und *Update & Upgrade installieren* inkl. Live-Log. apt läuft dabei als eigener systemd-Dienst (`pi-dashboard-apt@.service`) und wird durch einen Dashboard-Neustart nicht unterbrochen.
+- **System-Updates:** Anzahl ausstehender apt-Pakete (Sicherheitsupdates hervorgehoben) und Hinweis, wenn ein Neustart nötig ist. Ein Klick auf die Kachel öffnet die Detailansicht mit allen Paketen und den Buttons *Paketlisten aktualisieren* und *Update & Upgrade installieren* inkl. Live-Log. apt läuft dabei als eigener systemd-Dienst (`hostcore-apt@.service`) und wird durch einen Dashboard-Neustart nicht unterbrochen.
 - **Änderungen vor dem Update:** im Fenster *System-Updates* zeigt „Änderungen“ pro Paket die Changelog-Einträge seit der installierten Version (`apt-get changelog`), die genannten CVEs, die Dringlichkeit, welche Dienste das Update neu startet und ob danach ein Systemneustart nötig ist. „Alle Änderungen prüfen“ fasst das für alle ausstehenden Pakete zusammen.
 - **Laufwerke & Mount-Punkte:** wie `lsblk` – jedes Laufwerk mit seinen Partitionen (Füllstand, Dateisystem, Mount-Punkt), nicht eingehängte Partitionen, Swap (auch zram) und weitere Geräte (loop). Bind-Mounts von Kubernetes/Docker (z.B. `/var/lib/kubelet/pods/…`) werden unter ihrer Partition zusammengefasst statt als eigene Laufwerke angezeigt.
 - **NVMe-Zustand:** Temperatur, verbleibende Lebensdauer, Reserve, geschriebene TB und Betriebsstunden (via `smartctl`; `install.sh` richtet dafür eine eng begrenzte sudo-Regel ein).
 - **Laufwerk-Aktivität:** Lese-/Schreibrate je Laufwerk live in der Speicher-Karte und als „Laufwerk“ im Verlauf-Diagramm. Beim Netzwerk-Verlauf lässt sich eine Schnittstelle (LAN, WLAN, NetBird …) wählen.
-- **Schnellaktionen:** eigene Skripte als Buttons. Ausführbare Dateien in `~/pi-dashboard-actions/` ablegen (`chmod +x`), optional mit Kopfzeilen `# name: …`, `# description: …`, `# confirm: yes`, `# timeout: 900`. Laufen als Dashboard-Benutzer, Ausgabe live im Fenster, Stoppen möglich; jeder Lauf steht im Aktivitätsprotokoll. Ein Beispiel-Skript wird beim ersten Mal angelegt.
+- **Schnellaktionen:** eigene Skripte als Buttons. Ausführbare Dateien in `~/hostcore-actions/` ablegen (`chmod +x`), optional mit Kopfzeilen `# name: …`, `# description: …`, `# confirm: yes`, `# timeout: 900`. Laufen als Dashboard-Benutzer, Ausgabe live im Fenster, Stoppen möglich; jeder Lauf steht im Aktivitätsprotokoll. Ein Beispiel-Skript wird beim ersten Mal angelegt.
 - **Web-Dienste:** eigene Dienste im Heimnetz/VPN (Home Assistant, NAS …) werden alle 1/5/15 Min. per HTTP geprüft; Karte mit Status, Antwortzeit und 24-Std.-Leiste. Verwalten unter Einstellungen → Web-Dienste. Adressen im Internet werden abgelehnt.
 - **Helles Design:** Einstellungen → Darstellung (Automatisch / Hell / Dunkel) oder das Sonnen-Symbol rechts in der Navigationsleiste.
 - **Notizen:** Karte auf dem Dashboard, auf dem Server gespeichert (alle Geräte sehen dasselbe), mit Checklisten (`- [ ]`), Überschriften und Links; speichert beim Tippen und überschreibt nie still eine Änderung von einem anderen Gerät. Nur nach Anmeldung sichtbar.
 - **NVMe-Verlauf:** „Verlauf“ in der NVMe-Karte zeigt Verschleiß, pro Tag geschriebene Datenmenge und Temperatur (Tages-Ø und -Max.) über 30 Tage, 90 Tage oder 1 Jahr, dazu unsichere Abschaltungen, Medienfehler und eine hochgerechnete Restlebensdauer (ab 30 Tagen Daten). Ein Wert pro Tag, 3 Jahre aufbewahrt. Die NVMe-Temperatur gibt es zusätzlich im Verlauf-Diagramm (24 h / 7 Tage).
-- **Externe Sicherung (System → Speicher & Backups):** Docker-Volumes und Stacks, Kubernetes-Volumes (k3s), die Daten des Dashboards mit den Datenbank-Dumps, Systemeinstellungen, Logs oder eigene Ordner – je nach Auswahl – nach Google Drive, Dropbox, Nextcloud/WebDAV, auf S3-Speicher oder ein USB-Laufwerk, nach Zeitplan oder von Hand. restic verschlüsselt auf dem Server, überträgt nur Änderungen und räumt alte Stände nach der Aufbewahrung (täglich/wöchentlich/monatlich) auf. Bei Google Drive und Dropbox meldet man sich im Dashboard an (die Adresse nach der Anmeldung wird zurückkopiert, kein rclone auf dem eigenen Rechner nötig). Stände ansehen, prüfen und wiederherstellen – in einen Ordner nur für root (`/var/lib/pi-dashboard/restore/`), überschrieben wird nichts. Passwort-Hashes (`/etc/shadow`) und SSH-Host-Schlüssel werden nie gesichert. Das Passwort der Sicherung unbedingt außerhalb des Servers aufbewahren. Anleitung mit eigener Google-Client-ID, Wiederherstellen ohne Server und Rückbau: [docs/EXTERNE-SICHERUNG.md](docs/EXTERNE-SICHERUNG.md).
+- **Externe Sicherung (System → Speicher & Backups):** Docker-Volumes und Stacks, Kubernetes-Volumes (k3s), die Daten des Dashboards mit den Datenbank-Dumps, Systemeinstellungen, Logs oder eigene Ordner – je nach Auswahl – nach Google Drive, Dropbox, Nextcloud/WebDAV, auf S3-Speicher oder ein USB-Laufwerk, nach Zeitplan oder von Hand. restic verschlüsselt auf dem Server, überträgt nur Änderungen und räumt alte Stände nach der Aufbewahrung (täglich/wöchentlich/monatlich) auf. Bei Google Drive und Dropbox meldet man sich im Dashboard an (die Adresse nach der Anmeldung wird zurückkopiert, kein rclone auf dem eigenen Rechner nötig). Stände ansehen, prüfen und wiederherstellen – in einen Ordner nur für root (`/var/lib/hostcore/restore/`), überschrieben wird nichts. Passwort-Hashes (`/etc/shadow`) und SSH-Host-Schlüssel werden nie gesichert. Das Passwort der Sicherung unbedingt außerhalb des Servers aufbewahren. Anleitung mit eigener Google-Client-ID, Wiederherstellen ohne Server und Rückbau: [docs/EXTERNE-SICHERUNG.md](docs/EXTERNE-SICHERUNG.md).
 - **Notfallhandbuch (Dokumentation → Notfallhandbuch):** wie jeder Dienst nach einem Ausfall zurückkommt – automatisch aus Stacks, Steckbriefen, Sicherungen, Datenbank-Dumps, GitOps, Inventar und Verträgen zusammengestellt, mit fertigen Befehlen (Ordner, Variablen, Volumes, Datenbank-Restore, Start, Prüfung). Pro Dienst Priorität, zugeordnete Sicherungen, eigene Schritte, Runbook und Prüfung; Notfallkontakte und der Hinweis, wo Zugangsdaten liegen (nie die Passwörter selbst). Lücken ergeben eine Bereitschaft in Prozent; Export als Druckansicht/PDF oder Markdown für die Ablage offline.
 - **Container & Pods:** Docker-Container und Kubernetes-Pods (k3s / kubectl) mit Status, Neustarts und Fehler-Hervorhebung.
   - Docker braucht Zugriff auf den Socket: `sudo usermod -aG docker $USER`
@@ -82,16 +82,18 @@ Ein schlankes, hochmodernes **Server- & Homelab-Dashboard** für Linux-Server (D
 curl -fsSL https://github.com/Follor09/HostCore/releases/latest/download/setup.sh | bash
 ```
 
-`setup.sh` installiert bei Bedarf git, klont den neuesten Release nach `~/pi-dashboard` und startet `install.sh`. Als reiner root (z.B. frischer VPS) legt es für das Dashboard den Benutzer `hostcore` an (anderer Name: `--user <name>`). Für einen Agent: `… | bash -s -- --agent --from <IP oder Domain des Haupt-Dashboards>` (eine Domain wie `dash.example.com` wird laufend aufgelöst – passt zu DynDNS). Im Haupt-Dashboard lässt sich der Agent per IP, Name oder **Domain** hinzufügen, auch mit Pfad hinter einem Reverse-Proxy (`https://example.com/agent`); ohne Protokoll und Port probiert es https und den Agent-Port 8000 selbst durch. Oder von Hand:
+`setup.sh` installiert bei Bedarf git, klont den neuesten Release nach `~/hostcore` und startet `install.sh`. Als reiner root (z.B. frischer VPS) legt es für das Dashboard den Benutzer `hostcore` an (anderer Name: `--user <name>`). Für einen Agent: `… | bash -s -- --agent --from <IP oder Domain des Haupt-Dashboards>` (eine Domain wie `dash.example.com` wird laufend aufgelöst – passt zu DynDNS). Im Haupt-Dashboard lässt sich der Agent per IP, Name oder **Domain** hinzufügen, auch mit Pfad hinter einem Reverse-Proxy (`https://example.com/agent`); ohne Protokoll und Port probiert es https und den Agent-Port 8000 selbst durch. Oder von Hand:
 
 ```bash
-git clone https://github.com/Follor09/HostCore.git ~/pi-dashboard
-~/pi-dashboard/install.sh
+git clone https://github.com/Follor09/HostCore.git ~/hostcore
+~/hostcore/install.sh
 ```
 
-`install.sh` richtet venv & Pakete, den Dienst `raspberry-dashboard`, den Auto-Update-Timer und die eng begrenzten sudo-Regeln ein und fragt am Ende nach dem ersten Administrator. Danach ist das Dashboard unter `http://<IP-des-Servers>:8000` erreichbar. Das Skript kann jederzeit erneut ausgeführt werden.
+`install.sh` richtet venv & Pakete, den Dienst `hostcore`, den Auto-Update-Timer und die eng begrenzten sudo-Regeln ein und fragt am Ende nach dem ersten Administrator. Danach ist das Dashboard unter `http://<IP-des-Servers>:8000` erreichbar. Das Skript kann jederzeit erneut ausgeführt werden.
 
-> **Hinweis zu Updates:** Eine neue Installation folgt nur veröffentlichten Releases (stabiler Kanal, siehe [Auto-Update](#-auto-update)). Wer jede Änderung sofort haben will, stellt unter *Einstellungen → Auto-Update* auf „Jeder Commit (main)“; wer Updates selbst freigibt, nutzt einen eigenen Fork oder schaltet den Timer ab: `sudo systemctl disable --now pi-dashboard-update.timer`.
+> **Umbenannt in HostCore (v1.16.0):** Dienst `hostcore` (vorher `raspberry-dashboard`), Timer `hostcore-update` (vorher `pi-dashboard-update`), Root-Ordner `/var/lib/hostcore` (vorher `/var/lib/pi-dashboard`, dort bleibt ein Link). Bestehende Server ziehen beim Update von selbst um; ihr Dashboard-Ordner (meist `~/pi-dashboard`) bleibt, wo er ist – die Befehle unten dann mit diesem Ordner statt `~/hostcore`.
+
+> **Hinweis zu Updates:** Eine neue Installation folgt nur veröffentlichten Releases (stabiler Kanal, siehe [Auto-Update](#-auto-update)). Wer jede Änderung sofort haben will, stellt unter *Einstellungen → Auto-Update* auf „Jeder Commit (main)“; wer Updates selbst freigibt, nutzt einen eigenen Fork oder schaltet den Timer ab: `sudo systemctl disable --now hostcore-update.timer`.
 
 ### Eigene Version (Fork) mit Auto-Update
 
@@ -102,8 +104,8 @@ git clone https://github.com/Follor09/HostCore.git ~/pi-dashboard
    ```
    oder direkt auf dem Server:
    ```bash
-   git clone https://github.com/<DEIN-BENUTZERNAME>/HostCore.git ~/pi-dashboard
-   ~/pi-dashboard/install.sh
+   git clone https://github.com/<DEIN-BENUTZERNAME>/HostCore.git ~/hostcore
+   ~/hostcore/install.sh
    ```
 3. Ab dann landet jeder Push auf deinen Fork innerhalb einer Minute auf dem Server. Ist der Fork privat, braucht der Server einen Lese-Token (siehe [Privates Repo](#-privates-repo-github-token-hinterlegen)).
 
@@ -121,21 +123,21 @@ Ab jetzt reicht auf dem Mac:
 git commit -am "Neue Funktion" && git push
 ```
 
-Der systemd-Timer `pi-dashboard-update.timer` prüft **jede Minute** GitHub. Bei einem neuen Commit:
+Der systemd-Timer `hostcore-update.timer` prüft **jede Minute** GitHub. Bei einem neuen Commit:
 1. installiert er geänderte `requirements.txt` (vor dem Code-Wechsel – schlägt pip fehl, läuft die alte Version weiter),
 2. setzt den Code auf `origin/<branch>` (`git reset --hard` – lokale Änderungen auf dem Server werden verworfen),
 3. startet den Dienst neu (bei geänderten `.service`/`.timer`-Dateien, `install.sh` oder `services_manager.py` läuft `install.sh` erneut).
 
-**Sicherheit:** Alles, was als root läuft (`update.sh`, `apt-run.sh`, `install.sh`, die Unit-Dateien und die sudo-Regeln), kommt aus einer **eigenen Kopie des Repos direkt von GitHub** unter `/var/lib/pi-dashboard/src` (gehört root). Der Dashboard-Ordner gehört deinem Benutzer – root führt daraus nie etwas aus. So kann niemand, der nur deinen Benutzer (oder die Dashboard-App) kontrolliert, über geänderte Skripte oder eine umgebogene `origin`-URL root werden. Ein neuer Token aus `set-token.sh` wird beim nächsten Durchlauf automatisch übernommen. Firewall und fail2ban laufen über `pi-helper.sh` aus dieser root-Kopie, das jedes Argument streng prüft – sudo erlaubt nur dieses eine Skript.
+**Sicherheit:** Alles, was als root läuft (`update.sh`, `apt-run.sh`, `install.sh`, die Unit-Dateien und die sudo-Regeln), kommt aus einer **eigenen Kopie des Repos direkt von GitHub** unter `/var/lib/hostcore/src` (gehört root). Der Dashboard-Ordner gehört deinem Benutzer – root führt daraus nie etwas aus. So kann niemand, der nur deinen Benutzer (oder die Dashboard-App) kontrolliert, über geänderte Skripte oder eine umgebogene `origin`-URL root werden. Ein neuer Token aus `set-token.sh` wird beim nächsten Durchlauf automatisch übernommen. Firewall und fail2ban laufen über `pi-helper.sh` aus dieser root-Kopie, das jedes Argument streng prüft – sudo erlaubt nur dieses eine Skript.
 
-**Signierte Releases:** Releases werden mit dem HostCore-Release-Schlüssel signiert (`.github/allowed_signers`). `install.sh` legt diesen Schlüssel einmalig als Vertrauensanker unter `/var/lib/pi-dashboard/allowed_signers` ab (gehört root) – ab dann installiert der Kanal „stabil“ nur noch Releases mit gültiger Signatur. Wer nur Zugriff auf das GitHub-Konto erbeutet, bekommt damit keinen Release mehr auf die Server. Ein unsignierter Release wird einmal im Update-Log gemeldet und übersprungen. Der Anker wird nur angelegt, wenn der neueste Release wirklich signiert ist (Forks mit eigenen, unsignierten Releases laufen unverändert weiter); ausschalten: vor der Installation `/var/lib/pi-dashboard/allowed_signers.off` anlegen oder den Anker löschen. Der Kanal „main“ folgt unsignierten Commits – wo es darauf ankommt, „stabil“ nehmen. **Schlüsselwechsel:** neuen Schlüssel in `.github/allowed_signers` eintragen und genau diesen Release noch mit dem alten Schlüssel signieren – die Server übernehmen die neue Liste aus diesem signierten Release (nur aus einem Release, der mit einem schon vertrauten Schlüssel signiert ist), ab dann gilt nur noch der neue. Server, die den Wechsel-Release verpassen, holen ihn automatisch nach, bevor sie neuere Releases installieren.
+**Signierte Releases:** Releases werden mit dem HostCore-Release-Schlüssel signiert (`.github/allowed_signers`). `install.sh` legt diesen Schlüssel einmalig als Vertrauensanker unter `/var/lib/hostcore/allowed_signers` ab (gehört root) – ab dann installiert der Kanal „stabil“ nur noch Releases mit gültiger Signatur. Wer nur Zugriff auf das GitHub-Konto erbeutet, bekommt damit keinen Release mehr auf die Server. Ein unsignierter Release wird einmal im Update-Log gemeldet und übersprungen. Der Anker wird nur angelegt, wenn der neueste Release wirklich signiert ist (Forks mit eigenen, unsignierten Releases laufen unverändert weiter); ausschalten: vor der Installation `/var/lib/hostcore/allowed_signers.off` anlegen oder den Anker löschen. Der Kanal „main“ folgt unsignierten Commits – wo es darauf ankommt, „stabil“ nehmen. **Schlüsselwechsel:** neuen Schlüssel in `.github/allowed_signers` eintragen und genau diesen Release noch mit dem alten Schlüssel signieren – die Server übernehmen die neue Liste aus diesem signierten Release (nur aus einem Release, der mit einem schon vertrauten Schlüssel signiert ist), ab dann gilt nur noch der neue. Server, die den Wechsel-Release verpassen, holen ihn automatisch nach, bevor sie neuere Releases installieren.
 
 Der Timer läuft unabhängig vom Dashboard – auch wenn ein fehlerhafter Commit die App abstürzen lässt, wird der nächste Fix-Commit trotzdem gezogen.
 
 ```bash
-journalctl -u pi-dashboard-update -f         # Update-Log live ansehen
-sudo systemctl start pi-dashboard-update     # Sofort manuell aktualisieren
-systemctl list-timers pi-dashboard-update    # Nächste Prüfung
+journalctl -u hostcore-update -f         # Update-Log live ansehen
+sudo systemctl start hostcore-update     # Sofort manuell aktualisieren
+systemctl list-timers hostcore-update    # Nächste Prüfung
 ```
 
 ### 🔐 Login, Benutzer & Berechtigungen
@@ -143,10 +145,10 @@ systemctl list-timers pi-dashboard-update    # Nächste Prüfung
 Das Dashboard ist komplett passwortgeschützt. Den **ersten Administrator** legst du **nur auf dem Server** an (nicht über das Web):
 
 ```bash
-~/pi-dashboard/set-password.sh                  # Passwort setzen / Benutzer anlegen (der erste wird Administrator)
-~/pi-dashboard/set-password.sh users            # Benutzer und Gruppen anzeigen
-~/pi-dashboard/set-password.sh public-view on   # Ansehen ohne Login (z.B. Wanddisplay) – Aktionen bleiben geschützt
-~/pi-dashboard/set-password.sh public-view off
+~/hostcore/set-password.sh                  # Passwort setzen / Benutzer anlegen (der erste wird Administrator)
+~/hostcore/set-password.sh users            # Benutzer und Gruppen anzeigen
+~/hostcore/set-password.sh public-view on   # Ansehen ohne Login (z.B. Wanddisplay) – Aktionen bleiben geschützt
+~/hostcore/set-password.sh public-view off
 ```
 
 Weitere Benutzer verwaltet ein Administrator im Dashboard unter **Einstellungen → Benutzer** und **→ Berechtigungen**:
@@ -354,7 +356,7 @@ Alltagshelfer, die nur im Browser rechnen (nichts geht an den Server oder ins In
 - **Verbindungen:** alle offenen TCP/UDP-Verbindungen mit Programm (per `ss` über den Helfer, damit auch Dienste anderer Benutzer benannt sind), Richtung, Gegenstelle mit Land, Filter nach Richtung/Gegenstelle/Text, Programm-Übersicht, „Live“ alle 5 s; interne Verbindungen (localhost, k3s-/Docker-Netze) ausgeblendet; eingehende aus dem Internet lassen sich direkt sperren.
 - **Firewall-Traffic:** was die Firewall blockiert hat (aus den `[UFW BLOCK]`-Kernelmeldungen im Journal, alle Boots; Fallback `/var/log/ufw.log`) für 1 Std. / 24 Std. / 7 Tage: Kennzahlen, Diagramm Internet vs. LAN/VPN, häufigste Absender (mit Gerätenamen aus dem LAN-Scan, **„IP sperren“** mit einem Klick), häufigste Ziel-Ports (markiert, wenn auf dem Port ein Programm lauscht; **„Freigeben…“** füllt das Regel-Formular vor) und die letzten Pakete. Filter nach Blockiert/Erlaubt, Richtung, IP, Schnittstelle oder Port. Ist die Protokollierung aus, lässt sie sich direkt einschalten (Stufe „low“). Braucht Lesezugriff aufs Journal (`systemd-journal`-Gruppe, wie bei den SSH-Anmeldungen).
 - **Länder (GeoIP):** nach einmaligem Laden der kostenlosen Länder-Datenbank von [DB-IP](https://db-ip.com) (CC BY 4.0, ~5 MB Download, lokal in `geoip.db`, monatlich automatisch aktualisiert) stehen Flagge und Land bei allen Internet-IPs: Firewall-Traffic (plus Übersicht „Herkunftsländer“), SSH-Anmeldungen, fail2ban-Sperren und Aktivität. Alles offline, keine IP verlässt den Server.
-- **Länder sperren:** Länder suchen oder aus den Vorschlägen im Firewall-Traffic übernehmen → „Übernehmen“. Die Netze landen in `ipset`-Listen, die eine eigene Regel in ufws `before.rules` vor allen anderen Regeln verwirft (Treffer erscheinen im Firewall-Traffic). Antworten auf eigene Verbindungen, LAN und VPN bleiben unberührt; das Land, aus dem du gerade verbunden bist, wird abgelehnt. `pi-dashboard-geoblock.service` lädt die Listen beim Booten vor ufw; nach jedem Datenbank-Update werden sie erneuert. `ipset` installiert `install.sh` automatisch.
+- **Länder sperren:** Länder suchen oder aus den Vorschlägen im Firewall-Traffic übernehmen → „Übernehmen“. Die Netze landen in `ipset`-Listen, die eine eigene Regel in ufws `before.rules` vor allen anderen Regeln verwirft (Treffer erscheinen im Firewall-Traffic). Antworten auf eigene Verbindungen, LAN und VPN bleiben unberührt; das Land, aus dem du gerade verbunden bist, wird abgelehnt. `hostcore-geoblock.service` lädt die Listen beim Booten vor ufw; nach jedem Datenbank-Update werden sie erneuert. `ipset` installiert `install.sh` automatisch.
 - **SSH-Anmeldungen:** erfolgreiche und fehlgeschlagene Logins der letzten 7 Tage aus dem Journal (pro Verbindung), IPs mit den meisten Fehlversuchen (LAN / VPN / Internet), wer gerade angemeldet ist, und **fail2ban** mit Jails, gesperrten IPs und „Entsperren“. Für alle Logs: `sudo usermod -aG systemd-journal $USER`.
 - **CPU-Modus:** Sparsam / Sanft / Ausgewogen / Leistung (cpufreq-Governor) mit Live-Takt; wird gespeichert und nach Neustart wieder gesetzt. sudo erlaubt nur das Schreiben der Governor-Datei.
 - **Leistungstest:** Laufwerk (512-MB-Testdatei: sequentiell schreiben/lesen ohne Cache, 4K-IOPS) und CPU (SHA-256 auf 1 / allen Kernen). Ergebnisse mit Temperatur und CPU-Modus gespeichert zum Vergleichen.
@@ -439,8 +441,8 @@ Läuft auf einem **Raspberry Pi** (Raspberry Pi OS 64-bit), auf **Debian 12/13**
 ```bash
 # auf dem Remote-Server (Pi, Debian-VM, Ubuntu-VM …):
 sudo apt update && sudo apt install -y git
-git clone https://github.com/Follor09/HostCore.git ~/pi-dashboard
-~/pi-dashboard/install.sh --agent --from 192.168.1.10   # IP des Haupt-Dashboards; zeigt am Ende Adresse + Token
+git clone https://github.com/Follor09/HostCore.git ~/hostcore
+~/hostcore/install.sh --agent --from 192.168.1.10   # IP des Haupt-Dashboards; zeigt am Ende Adresse + Token
 
 ./agent.sh token                 # Token später wieder anzeigen
 ./agent.sh allow 192.168.1.10    # nur das Haupt-Dashboard zulassen (mehrere: "IP1,IP2" oder ein Netz /24; "any" = alle)
@@ -490,7 +492,7 @@ Der Server braucht Lesezugriff auf das Repo. Token erstellen unter [github.com/s
 
 Dann auf dem Server:
 ```bash
-~/pi-dashboard/set-token.sh
+~/hostcore/set-token.sh
 ```
 
 Der Token wird geprüft und in `.git/github-credentials` gespeichert (nur für deinen Benutzer lesbar, wird nie committed). `install.sh` fragt automatisch danach, falls das Repo nicht lesbar ist. Bei abgelaufenem Token einfach `set-token.sh` erneut ausführen.
@@ -499,9 +501,9 @@ Der Token wird geprüft und in `.git/github-credentials` gespeichert (nur für d
 
 Bekannte Probleme auf dem Server finden und beheben – auch wenn das Dashboard selbst nicht mehr läuft:
 ```bash
-~/pi-dashboard/doctor.sh          # nur prüfen, zeigt zu jedem Problem den Befehl
-~/pi-dashboard/doctor.sh --fix    # beheben, fragt vor jedem Schritt (--fix --yes: harmlose Schritte ohne Nachfrage)
-~/pi-dashboard/doctor.sh --ip 203.0.113.7   # ist dieses Gerät ausgesperrt (fail2ban, Ländersperre)?
+~/hostcore/doctor.sh          # nur prüfen, zeigt zu jedem Problem den Befehl
+~/hostcore/doctor.sh --fix    # beheben, fragt vor jedem Schritt (--fix --yes: harmlose Schritte ohne Nachfrage)
+~/hostcore/doctor.sh --ip 203.0.113.7   # ist dieses Gerät ausgesperrt (fail2ban, Ländersperre)?
 ```
 
 Typischer Fall: **Docker wird nicht angezeigt**, obwohl es läuft. Gruppen gelten nur für neu gestartete Prozesse – wurde der Dashboard-Benutzer erst nach der Installation in die Gruppe `docker` aufgenommen, hat der laufende Dienst sie noch nicht. `doctor.sh` vergleicht die Gruppen in `/etc/group` mit denen des laufenden Dienstes (und des systemd-Benutzerdienstes für Aufgaben und Web-Terminal) und startet nur neu, was nötig ist. Außerdem erkannt: Benutzer gar nicht in der Gruppe (alter Hinweis vor v1.12.2 hat root eingetragen), Docker aus snap ohne Gruppe `docker`, Docker-Daemon gestoppt, fehlender Zugriff auf System-Logs, libvirt/kvm und kubeconfig, gestoppter Dienst (mit den letzten Log-Zeilen), belegter Port 8000, kaputtes venv, fehlende Root-Kopie, sudo-Regeln oder Update-Timer, Lingering aus, Dateien, die nach `sudo git pull` root gehören, Uhrzeit, volles Laufwerk, kein Login.
@@ -515,7 +517,7 @@ Dazu Dinge, die man selten sofort vermutet:
 
 Der Prüfmodus ändert nichts. Bei `--fix` fragt das Skript vor jedem Schritt; was etwas Laufendes unterbricht oder den Schutz lockert (Docker neu starten – dabei starten alle Container neu –, Benutzerdienst neu starten, hängendes Update abbrechen, Ländersperre aufheben), macht auch `--yes` nie ohne Rückfrage. Den Benutzerdienst startet es nicht neu, solange Aufgaben laufen, und Dateien anderer Benutzer im Dashboard-Ordner (oft Daten eines Containers) werden nur gemeldet, nie umgeschrieben – nur root-Dateien.
 
-Reparaturen laufen als root aus der Root-Kopie (`/var/lib/pi-dashboard/src/doctor.sh`), nie aus dem Dashboard-Ordner – `--fix` wechselt selbst dorthin.
+Reparaturen laufen als root aus der Root-Kopie (`/var/lib/hostcore/src/doctor.sh`), nie aus dem Dashboard-Ordner – `--fix` wechselt selbst dorthin.
 
 ---
 

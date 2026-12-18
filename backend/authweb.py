@@ -14,7 +14,7 @@ import auth
 import oidc
 import websec
 
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 
 
 def _safe_next(target: str) -> str:

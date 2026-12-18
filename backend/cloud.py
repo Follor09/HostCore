@@ -847,7 +847,7 @@ def _notify_download(s: Dict[str, Any], ip: str, agent: str, ts: int) -> None:
             notify.send(f"[HostCore] Heruntergeladen: {s['name']}", text, None, to=[m["email"]])
         except notify.NotifyError as e:
             import logging
-            logging.getLogger("pi_dashboard.cloud").warning(f"Download mail failed: {e}")
+            logging.getLogger("hostcore.cloud").warning(f"Download mail failed: {e}")
     _background(run)
 
 

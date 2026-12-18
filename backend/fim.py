@@ -25,12 +25,12 @@ import secdb
 import settings_store
 import tasks
 
-logger = logging.getLogger("pi_dashboard.fim")
+logger = logging.getLogger("hostcore.fim")
 
 KEY = "fim"
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULT_DIR = os.path.join(BASE_DIR, "tasks")
-HELPER = "/var/lib/pi-dashboard/src/pi-helper.sh"
+HELPER = "/var/lib/hostcore/src/pi-helper.sh"
 DEFAULTS = {"enabled": False, "hour": 3, "paths": ["/etc", "/usr/bin", "/usr/sbin", "/usr/local", "/boot", "/root/.ssh", "/var/spool/cron"],
             "exclude": [], "last_scan": 0, "last_files": 0, "last_day": "", "last_error": ""}
 ALLOWED = ("/etc", "/usr/bin", "/usr/sbin", "/usr/lib/systemd", "/usr/local", "/bin", "/sbin", "/boot", "/opt", "/root/.ssh", "/var/spool/cron")

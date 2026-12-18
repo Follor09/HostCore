@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")

@@ -20,7 +20,7 @@ import remotes
 HOST_HEADER = "x-picore-host"   # which server the page in the browser shows ("local" or a remote id)
 HOST_CHANGED_CLOSE = 4409       # WebSocket close code: the page shows another server than the one selected now
 AGENT = agent.enabled()
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 _proxy_client: Optional[httpx.AsyncClient] = None
 _pinned_clients: dict = {}   # (remote id, certificate) -> client trusting exactly that certificate
 _TIMEOUT = httpx.Timeout(connect=5.0, read=600.0, write=600.0, pool=10.0)

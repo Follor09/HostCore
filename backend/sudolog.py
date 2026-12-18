@@ -21,11 +21,11 @@ from typing import Any, Dict, List, Optional
 import secdb
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.sudolog")
+logger = logging.getLogger("hostcore.sudolog")
 
 KEY = "sudolog"
 KEEP_DAYS = 180
-OWN = ("/var/lib/pi-dashboard/src/", "/bin/systemctl --no-block", "/usr/bin/systemctl --no-block", "/usr/bin/smartctl -j")
+OWN = ("/var/lib/hostcore/src/", "/var/lib/pi-dashboard/src/", "/bin/systemctl --no-block", "/usr/bin/systemctl --no-block", "/usr/bin/smartctl -j")
 LINE = re.compile(r"^\s*(?P<user>\S+) : (?P<rest>.*)$")
 BUILTIN = [
     ("Benutzer oder Rechte geändert", r"\b(visudo|useradd|usermod|userdel|adduser|deluser|passwd|chpasswd|groupadd|gpasswd)\b", "warning"),

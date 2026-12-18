@@ -2,7 +2,7 @@
 Package manager for the System page: installed packages (dpkg), search and details
 (apt-cache), a dry run before every change (apt-get -s, as the dashboard user) and
 install/remove through pi-helper.sh, which runs apt as its own systemd unit
-(pi-dashboard-pkg) and refuses to remove anything the system or dashboard needs.
+(hostcore-pkg) and refuses to remove anything the system or dashboard needs.
 """
 
 import json
@@ -15,7 +15,7 @@ from typing import Any, Dict, List
 
 import security
 
-STATE_DIR = "/run/pi-dashboard"
+STATE_DIR = "/run/hostcore"
 NAME = re.compile(r"^[a-z0-9][a-z0-9+.-]{0,62}(:(arm64|armhf|all))?$")
 _cache: Dict[str, Any] = {}
 # Same list pi-helper.sh refuses to remove - shown as protected instead of offering it
@@ -167,7 +167,7 @@ def status() -> Dict[str, Any]:
         pass
     running = False
     try:
-        running = subprocess.run(["systemctl", "is-active", "--quiet", "pi-dashboard-pkg.service"], timeout=5).returncode == 0
+        running = subprocess.run(["systemctl", "is-active", "--quiet", "hostcore-pkg.service"], timeout=5).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         pass
     if st.get("state") in ("done", "failed"):

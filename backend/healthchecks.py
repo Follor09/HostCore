@@ -32,7 +32,7 @@ import httpx
 import history
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.healthchecks")
+logger = logging.getLogger("hostcore.healthchecks")
 
 INTERVALS = (1, 5, 15)            # minutes
 TYPES = ("http", "keyword", "json", "tcp", "ping", "dns")

@@ -19,7 +19,7 @@ import httpx
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.domains")
+logger = logging.getLogger("hostcore.domains")
 
 KEY = "domains"
 STATUS_KEY = "domain_status"

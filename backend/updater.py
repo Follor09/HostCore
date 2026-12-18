@@ -1,5 +1,5 @@
 """
-Git Auto-Updater Module for Raspberry Pi Dashboard.
+Git Auto-Updater Module for HostCore Dashboard.
 Supports:
 1. Periodic background polling for new GitHub commits (ideal for servers behind home NAT/firewall).
 2. GitHub Webhook endpoint for instant push updates.
@@ -18,7 +18,7 @@ import threading
 import time
 from typing import Dict, Any, Optional
 
-logger = logging.getLogger("pi_dashboard.updater")
+logger = logging.getLogger("hostcore.updater")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -53,16 +53,17 @@ CHANNEL_FILE = os.path.join(BASE_DIR, ".update-channel")
 CHANNELS = {"main": "Jeder Commit (main)", "stable": "Nur Releases (stabil)"}
 TAG_PATTERN = "v[0-9]*.[0-9]*.[0-9]*"
 
-# Installed with install.sh, update.sh (pi-dashboard-update.timer) fetches into this folder every
+# Installed with install.sh, update.sh (hostcore-update.timer) fetches into this folder every
 # minute. A second fetch from the dashboard at the same moment collided on git's ref locks
 # ("cannot lock ref") and failed that update run, and a fetch killed by its timeout left a lock
 # file behind that failed every run after it - the auto-updater dropped out. With the timer the
 # dashboard only reads the refs update.sh fetched (at most a minute old) and never writes to .git.
-UPDATE_TIMER_UNIT = "/etc/systemd/system/pi-dashboard-update.timer"
+UPDATE_TIMER_UNIT = "/etc/systemd/system/hostcore-update.timer"
+OLD_TIMER_UNIT = "/etc/systemd/system/pi-dashboard-update.timer"   # name before v1.16.0
 
 
 def timer_fetches() -> bool:
-    return os.path.exists(UPDATE_TIMER_UNIT)
+    return os.path.exists(UPDATE_TIMER_UNIT) or os.path.exists(OLD_TIMER_UNIT)
 
 
 def channel() -> str:
@@ -274,7 +275,7 @@ def run_update_now() -> Dict[str, Any]:
     """Start the update unit right away (update.sh: pull, pip, restart if something changed).
     Same as what the timer does every minute - only without waiting."""
     try:
-        res = subprocess.run(["sudo", "-n", "systemctl", "start", "--no-block", "pi-dashboard-update.service"],
+        res = subprocess.run(["sudo", "-n", "systemctl", "start", "--no-block", "hostcore-update.service"],
                              capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.TimeoutExpired) as e:
         return {"ok": False, "message": f"Update konnte nicht gestartet werden ({type(e).__name__})."}
@@ -289,10 +290,10 @@ def _restart_now():
 
     # Check if systemd service is active on Raspberry Pi
     try:
-        res = subprocess.run(["systemctl", "is-active", "--quiet", "raspberry-dashboard"], timeout=2)
+        res = subprocess.run(["systemctl", "is-active", "--quiet", "hostcore"], timeout=2)
         if res.returncode == 0:
-            logger.info("Restarting via systemctl restart raspberry-dashboard...")
-            subprocess.Popen(["sudo", "systemctl", "restart", "raspberry-dashboard"])
+            logger.info("Restarting via systemctl restart hostcore...")
+            subprocess.Popen(["sudo", "systemctl", "restart", "hostcore"])
             return
     except Exception:
         pass

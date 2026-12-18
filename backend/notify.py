@@ -30,7 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.notify")
+logger = logging.getLogger("hostcore.notify")
 
 KEY = "email"
 STATE_KEY = "email_state"

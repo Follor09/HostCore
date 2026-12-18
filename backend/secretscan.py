@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.secretscan")
+logger = logging.getLogger("hostcore.secretscan")
 
 KEY = "secret_scan"
 RESULT_KEY = "secret_scan_result"
@@ -169,7 +169,7 @@ def _roots() -> List[Tuple[str, str]]:
                 roots.append((s["dir"], "Stacks"))
     except Exception:
         pass
-    actions = os.path.expanduser("~/pi-dashboard-actions")
+    from actions import ACTIONS_DIR as actions
     if os.path.isdir(actions):
         roots.append((actions, "Schnellaktionen"))
     for f in config()["folders"]:

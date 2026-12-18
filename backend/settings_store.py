@@ -21,7 +21,7 @@ SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
 BACKUP_FILE = SETTINGS_FILE + ".bak"
 
 _lock = threading.RLock()
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 
 
 def _load(path: str) -> dict:

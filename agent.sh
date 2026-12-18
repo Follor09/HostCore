@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 PY=venv/bin/python; [ -x "$PY" ] || PY=python3
 SYSTEMCTL="$(command -v systemctl || echo /usr/bin/systemctl)"
-restart() { sudo -n "$SYSTEMCTL" restart raspberry-dashboard 2>/dev/null || echo "   (Dashboard bitte neu starten: sudo systemctl restart raspberry-dashboard)"; }
+restart() { sudo -n "$SYSTEMCTL" restart hostcore 2>/dev/null || echo "   (Dashboard bitte neu starten: sudo systemctl restart hostcore)"; }
 scheme() { [ -n "$("$PY" backend/agent.py tls-fingerprint 2>/dev/null)" ] && echo https || echo http; }
 address() { echo "$(scheme)://$(hostname -I 2>/dev/null | awk '{print $1}'):8000"; }
 

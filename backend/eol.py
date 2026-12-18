@@ -24,7 +24,7 @@ import httpx
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.eol")
+logger = logging.getLogger("hostcore.eol")
 
 API = "https://endoflife.date/api/v1/products/{product}/"
 CACHE_KEY = "eol_products"

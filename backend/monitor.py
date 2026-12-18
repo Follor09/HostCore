@@ -30,7 +30,7 @@ import services_manager
 import system_info
 import systools
 
-logger = logging.getLogger("pi_dashboard.monitor")
+logger = logging.getLogger("hostcore.monitor")
 
 RETENTION_DAYS = 730          # upper limit for the throttling / uptime views (actual: retention "uptime")
 PROC_KEEP = 12                 # programs stored per sample (top by CPU + top by RAM)

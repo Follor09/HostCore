@@ -41,7 +41,7 @@ import settings_store
 import system_info
 import tasks
 
-logger = logging.getLogger("pi_dashboard.vms")
+logger = logging.getLogger("hostcore.vms")
 
 URI = "qemu:///system"
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

@@ -42,7 +42,7 @@ import termios
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-logger = logging.getLogger("pi_dashboard.terminal")
+logger = logging.getLogger("hostcore.terminal")
 
 TICKET_TTL = 60
 MAX_SESSIONS = 5

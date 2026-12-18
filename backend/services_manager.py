@@ -23,8 +23,8 @@ TRACKED_SERVICES = [
      "units": ["k3s", "k3s-agent", "rke2-server", "rke2-agent", "kubelet", "snap.microk8s.daemon-kubelite"]},
 ]
 
-UPDATER_TIMER = "pi-dashboard-update.timer"
-UPDATER_SERVICE = "pi-dashboard-update.service"
+UPDATER_TIMER = "hostcore-update.timer"
+UPDATER_SERVICE = "hostcore-update.service"
 
 STATUS_TEXT = {"active": "Aktiv", "inactive": "Inaktiv", "error": "Fehler"}
 
@@ -191,7 +191,7 @@ def service_action(service_id: str, action: str) -> Dict[str, Any]:
 
     systemctl = shutil.which("systemctl") or "/usr/bin/systemctl"
     try:
-        # Exactly the command form allowed in /etc/sudoers.d/pi-dashboard-restart
+        # Exactly the command form allowed in /etc/sudoers.d/hostcore
         res = subprocess.run(["sudo", "-n", systemctl, action, "--no-block", unit],
                              capture_output=True, text=True, timeout=10)
     except Exception as e:
@@ -221,7 +221,7 @@ def service_journal(service_id: str, lines: int = 150) -> Dict[str, Any]:
     hint = ""
     if "insufficient permissions" in (res.stdout + res.stderr).lower() or not log or log.startswith("-- No entries"):
         user = os.environ.get("USER", "$USER")
-        hint = f"Für alle Log-Zeilen: sudo usermod -aG systemd-journal {user} && sudo systemctl restart raspberry-dashboard"
+        hint = f"Für alle Log-Zeilen: sudo usermod -aG systemd-journal {user} && sudo systemctl restart hostcore"
     return {"ok": True, "unit": unit, "log": log or "(keine Einträge)", "hint": hint}
 
 

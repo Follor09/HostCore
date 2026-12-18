@@ -23,7 +23,7 @@ import httpx
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 
 BASE = "https://speed.cloudflare.com"
 DURATION = 8.0                 # seconds per direction

@@ -22,10 +22,10 @@ import secdb
 import settings_store
 import tasks
 
-logger = logging.getLogger("pi_dashboard.falco")
+logger = logging.getLogger("hostcore.falco")
 
 KEY = "falco"
-HELPER = "/var/lib/pi-dashboard/src/pi-helper.sh"
+HELPER = "/var/lib/hostcore/src/pi-helper.sh"
 UNITS = ("falco-modern-bpf.service", "falco-bpf.service", "falco-kmod.service", "falco.service")
 LEVELS = {"emergency": "critical", "alert": "critical", "critical": "critical", "error": "critical", "warning": "warning", "notice": "info",
           "informational": "info", "debug": "info"}

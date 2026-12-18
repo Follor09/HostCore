@@ -24,7 +24,7 @@ from typing import Any, Dict, List
 
 import settings_store
 
-logger = logging.getLogger("pi_dashboard.vulns")
+logger = logging.getLogger("hostcore.vulns")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_FILE = os.path.join(BASE_DIR, "vulns.json")

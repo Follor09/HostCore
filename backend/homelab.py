@@ -19,7 +19,7 @@ from collections import deque
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-logger = logging.getLogger("pi_dashboard.homelab")
+logger = logging.getLogger("hostcore.homelab")
 
 IS_LINUX = platform.system() == "Linux"
 
@@ -96,15 +96,15 @@ def get_updates() -> Dict[str, Any]:
     return _cache.get("apt", 30 * 60, _apt_updates)
 
 
-# apt update / upgrade, run as root by pi-dashboard-apt@<mode>.service (see apt-run.sh).
+# apt update / upgrade, run as root by hostcore-apt@<mode>.service (see apt-run.sh).
 # Running it as a systemd unit means a dashboard restart can't kill apt halfway.
-APT_STATE_DIR = os.environ.get("PI_DASHBOARD_STATE_DIR", "/run/pi-dashboard")
+APT_STATE_DIR = os.environ.get("HOSTCORE_STATE_DIR", "/run/hostcore")
 APT_MODES = ("update", "upgrade")
 _apt_seen_finish = 0
 
 
 def _apt_unit_running() -> bool:
-    units = [f"pi-dashboard-apt@{m}.service" for m in APT_MODES]
+    units = [f"hostcore-apt@{m}.service" for m in APT_MODES]
     try:
         out = _run(["systemctl", "is-active", *units], timeout=3).stdout.split()
     except Exception:
@@ -159,7 +159,7 @@ def start_apt_run(mode: str, user: str = "") -> Dict[str, Any]:
     systemctl = shutil.which("systemctl") or "/usr/bin/systemctl"
     try:
         # Must match the sudoers rule written by install.sh exactly
-        res = _run(["sudo", "-n", systemctl, "start", "--no-block", f"pi-dashboard-apt@{mode}.service"], timeout=10)
+        res = _run(["sudo", "-n", systemctl, "start", "--no-block", f"hostcore-apt@{mode}.service"], timeout=10)
     except Exception as e:
         return {"ok": False, "message": str(e)}
     if res.returncode != 0:
@@ -249,7 +249,7 @@ def _docker() -> Dict[str, Any]:
         err = res.stderr.strip()
         if "permission denied" in err.lower():
             return {"available": True, "error": "Keine Berechtigung für Docker.",
-                    "hint": f"sudo usermod -aG docker {_me()} && sudo systemctl restart raspberry-dashboard"}
+                    "hint": f"sudo usermod -aG docker {_me()} && sudo systemctl restart hostcore"}
         return {"available": True, "error": err[:200] or "docker ps fehlgeschlagen"}
 
     containers = []

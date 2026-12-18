@@ -374,9 +374,9 @@ def markdown() -> str:
     for name, ip in (h.get("interfaces") or {}).items():
         out.append(f"  - {name}: `{ip if isinstance(ip, str) else ip}`")
     out += ["", "### Dashboard neu installieren", "",
-            "```", f"git clone {h['repo'] or '<Repository>'} ~/pi-dashboard", "~/pi-dashboard/install.sh", "```", "",
+            "```", f"git clone {h['repo'] or '<Repository>'} ~/hostcore", "~/hostcore/install.sh", "```", "",
             f"Danach `settings.json`, `auth.json`, `history.db` und die Ordner `gitops-env/`, `db-dumps/` aus der Sicherung nach `{h['dashboard_dir']}` zurückholen "
-            "und den Dienst neu starten: `sudo systemctl restart raspberry-dashboard`.", ""]
+            "und den Dienst neu starten: `sudo systemctl restart hostcore`.", ""]
 
     out += ["## Wiederanlauf-Reihenfolge", ""]
     for p, label in PRIORITIES.items():

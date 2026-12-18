@@ -35,7 +35,7 @@
       notice.hidden = false;
       notice.textContent = t('Noch kein Passwort gesetzt. Auf dem Server per SSH ausführen:') + ' ';
       const c = document.createElement('code');
-      c.textContent = '~/pi-dashboard/set-password.sh';
+      c.textContent = status.set_password_cmd || '~/hostcore/set-password.sh';
       notice.appendChild(c);
       submit.disabled = true;
     }

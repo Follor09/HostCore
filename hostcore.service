@@ -1,6 +1,10 @@
 [Unit]
 Description=HostCore Server Dashboard
 After=network.target
+# Name before v1.16.0: starting this unit stops a dashboard still running under the old name
+# first (After= orders the stop before the start), so port 8000 changes hands in one step
+Conflicts=raspberry-dashboard.service
+After=raspberry-dashboard.service
 
 [Service]
 Type=simple
@@ -10,7 +14,7 @@ ExecStart=__DIR__/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000 --timeout-
 # A restart (update, settings) must not wait for long-lived connections (live data, terminal,
 # agent streams): after 5 s uvicorn closes them, after 20 s systemd ends the process.
 TimeoutStopSec=20
-# Pulling is done by pi-dashboard-update.timer (keeps working even if the app crashes);
+# Pulling is done by hostcore-update.timer (keeps working even if the app crashes);
 # the in-app poller only shows "update available".
 Environment=AUTO_UPDATE_ON_COMMIT=false
 # glibc otherwise gives every worker thread its own heap (up to 8 per core) that is rarely

@@ -30,16 +30,27 @@
 #     dashboard's new address
 #
 # Repairs run as root, and root never runs code from the dashboard folder (it belongs to the
-# dashboard user): "--fix" hands over to root's own copy in /var/lib/pi-dashboard/src, like update.sh.
+# dashboard user): "--fix" hands over to root's own copy in /var/lib/hostcore/src, like update.sh.
 
 set -uo pipefail
 export LC_ALL=C
 
-STATE=/var/lib/pi-dashboard
+STATE=/var/lib/hostcore
 SRC="$STATE/src"
-SERVICE=raspberry-dashboard
+SERVICE=hostcore
+UPD=hostcore-update
+SUDOERS=/etc/sudoers.d/hostcore
+# Renamed to HostCore (v1.16.0): a server the update has not moved yet keeps the old names - check
+# what is there, and offer install.sh to finish the move (see the root copy check)
+MOVED=1
+if [ ! -e "$STATE" ] && [ -d /var/lib/pi-dashboard ] && [ ! -L /var/lib/pi-dashboard ]; then
+    STATE=/var/lib/pi-dashboard; SRC="$STATE/src"; MOVED=""
+fi
+if [ -e /etc/systemd/system/raspberry-dashboard.service ] && [ ! -e /etc/systemd/system/hostcore.service ]; then
+    SERVICE=raspberry-dashboard; UPD=pi-dashboard-update; SUDOERS=/etc/sudoers.d/pi-dashboard-restart; MOVED=""
+fi
 PORT=8000
-SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # Like the service (app.py): Docker from snap and tools in /usr/local are found
 export PATH="$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/snap/bin"
 
@@ -75,7 +86,7 @@ fi
 if [ -n "$FIX" ] && { [ "$(id -u)" -ne 0 ] || [ "$SELF" != "$SRC" ]; }; then
     echo "❌ Für --fix fehlt $SRC/doctor.sh (Root-Kopie noch ohne dieses Skript oder nicht installiert)."
     if [ -d "$SRC/.git" ]; then
-        echo "   Root-Kopie aktualisieren: sudo systemctl start pi-dashboard-update.service – dann erneut."
+        echo "   Root-Kopie aktualisieren: sudo systemctl start $UPD.service – dann erneut."
     else
         echo "   Zuerst installieren: ./install.sh"
     fi
@@ -110,7 +121,7 @@ fix_risky() { RISKY=1 fix "$@"; }
 need_restart()      { NEED_RESTART=1; [ -n "$FIX" ] || hint "sudo systemctl restart $SERVICE"; }
 # install.sh as root only from the root copy; without it the user has to start it
 fix_install() {
-    if [ -x "$SRC/install.sh" ]; then fix "$1" env PI_DASHBOARD_DIR="$DIR" "$SRC/install.sh"
+    if [ -x "$SRC/install.sh" ]; then fix "$1" env HOSTCORE_DIR="$DIR" "$SRC/install.sh"
     else hint "als $OWNER ausführen: $DIR/install.sh"
     fi
 }
@@ -203,9 +214,9 @@ else
         fi
     fi
 
-    t="$(systemctl is-active pi-dashboard-update.timer 2>/dev/null)"
+    t="$(systemctl is-active $UPD.timer 2>/dev/null)"
     if [ "$t" = active ]; then ok "Auto-Update-Timer aktiv"
-    else warn "Auto-Update-Timer ist aus – Updates kommen nicht mehr an"; fix "Timer einschalten" systemctl enable --now pi-dashboard-update.timer
+    else warn "Auto-Update-Timer ist aus – Updates kommen nicht mehr an"; fix "Timer einschalten" systemctl enable --now $UPD.timer
     fi
 
     if command -v loginctl >/dev/null; then
@@ -226,7 +237,7 @@ else
     if can_journal; then
         kills="$(journalctl -k --since -7d --no-pager -o cat 2>/dev/null | grep -E 'Out of memory: Killed process|oom-kill:' || true)"
         if [ "$(systemctl show -p Result --value "$SERVICE" 2>/dev/null)" = oom-kill ] \
-           || grep -qE '\((uvicorn|python3?)\)|raspberry-dashboard' <<<"$kills"; then
+           || grep -qE '\((uvicorn|python3?)\)|hostcore|raspberry-dashboard' <<<"$kills"; then
             bad "Das Dashboard wurde in den letzten 7 Tagen wegen Speichermangel beendet (OOM-Kill)"
             hint "Speicher frei machen (Container begrenzen: mem_limit), Swap vergrößern: sudo dphys-swapfile / zram"
         elif [ -n "$kills" ]; then
@@ -262,7 +273,11 @@ else
     bad "Root-Kopie $SRC fehlt oder gehört nicht root – Updates, Firewall und Paketverwaltung gehen nicht"
     fix_install "Installation erneut ausführen"
 fi
-if [ -e /etc/sudoers.d/pi-dashboard-restart ]; then
+if [ -z "$MOVED" ] || [ -e /etc/systemd/system/raspberry-dashboard.service ] || [ -e /etc/sudoers.d/pi-dashboard-restart ]; then
+    warn "Umzug auf die HostCore-Namen (v1.16.0) nicht abgeschlossen – Dienst, Update-Timer oder sudo-Regeln heißen noch wie vorher"
+    fix_install "Installation erneut ausführen (zieht auf hostcore.service, /var/lib/hostcore und /etc/sudoers.d/hostcore um)"
+fi
+if [ -e "$SUDOERS" ]; then
     ok "sudo-Regeln vorhanden"
 else
     bad "sudo-Regeln fehlen – Neustart, Updates, Firewall aus dem Dashboard gehen nicht"
@@ -362,13 +377,13 @@ fi
 
 if [ -n "$HAS_SYSTEMD" ]; then
     # Update run that hangs (pip, git over a dead connection)
-    upid="$(unit_pid pi-dashboard-update.service || true)"
+    upid="$(unit_pid $UPD.service || true)"
     if [ -n "$upid" ] && older_than "$upid" 1800; then
         warn "Der Update-Lauf hängt seit $(fmt_age "$(ps -o etimes= -p "$upid" | tr -d ' ')")"
-        fix_risky "Update-Lauf abbrechen (der Timer startet ihn neu; mitten in git/pip abgebrochen kann der nächste Lauf nötig sein)" systemctl stop pi-dashboard-update.service
+        fix_risky "Update-Lauf abbrechen (der Timer startet ihn neu; mitten in git/pip abgebrochen kann der nächste Lauf nötig sein)" systemctl stop $UPD.service
     fi
     if can_journal; then
-        ulog="$(journalctl -u pi-dashboard-update --since -7d --no-pager -o cat 2>/dev/null)"
+        ulog="$(journalctl -u $UPD --since -7d --no-pager -o cat 2>/dev/null)"
         unsigned="$(grep 'is not signed by a trusted key' <<<"$ulog" | tail -1)"
         if [ -n "$unsigned" ]; then
             bad "Ein Release wird nicht installiert, weil er nicht mit einem vertrauten Schlüssel signiert ist – der Server bleibt auf ${local_tag:-der alten Version}"
@@ -381,10 +396,10 @@ if [ -n "$HAS_SYSTEMD" ]; then
             warn "GitHub ist seit $nfail Update-Läufen nicht erreichbar (git fetch schlägt fehl)"
             hint "$(grep -iE 'fatal|error|could not|unable' <<<"$ulog" | tail -1)"
         fi
-        res="$(systemctl show -p Result --value pi-dashboard-update.service 2>/dev/null)"
+        res="$(systemctl show -p Result --value $UPD.service 2>/dev/null)"
         if [ -n "$res" ] && [ "$res" != success ]; then
             bad "Der letzte Update-Lauf ist fehlgeschlagen ($res)"
-            journalctl -u pi-dashboard-update -n 6 --no-pager -o cat 2>/dev/null | sed "s/^/      ${D}│${N} /"
+            journalctl -u $UPD -n 6 --no-pager -o cat 2>/dev/null | sed "s/^/      ${D}│${N} /"
         fi
     fi
 fi

@@ -10,7 +10,7 @@ import offsite
 import sudolog
 import vmops
 
-logger = logging.getLogger("pi_dashboard.scheduler")
+logger = logging.getLogger("hostcore.scheduler")
 JOBS = [("VM-Zeitpläne", vmops.tick), ("Datei-Integrität", fim.tick), ("Malware-Scan", malware.tick), ("sudo-Protokoll", sudolog.sync), ("Falco", falco.sync), ("Externe Sicherung", offsite.tick)]
 
 

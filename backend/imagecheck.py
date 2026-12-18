@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-logger = logging.getLogger("pi_dashboard.imagecheck")
+logger = logging.getLogger("hostcore.imagecheck")
 
 CHECK_INTERVAL = 12 * 3600
 ACCEPT = ", ".join([

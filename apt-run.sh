@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs apt for the dashboard's System-Updates panel.
-# Started as root via pi-dashboard-apt@update.service / pi-dashboard-apt@upgrade.service,
+# Started as root via hostcore-apt@update.service / hostcore-apt@upgrade.service,
 # so it keeps running even if the dashboard restarts mid-upgrade.
-# Log + status go to /run/pi-dashboard (world-readable, root-writable).
+# Log + status go to /run/hostcore (world-readable, root-writable).
 
 set -uo pipefail
 
@@ -12,7 +12,7 @@ case "$MODE" in
     *) echo "Usage: $0 update|upgrade" >&2; exit 2 ;;
 esac
 
-STATE_DIR="${PI_DASHBOARD_STATE_DIR:-/run/pi-dashboard}"
+STATE_DIR="${HOSTCORE_STATE_DIR:-/run/hostcore}"
 LOG="$STATE_DIR/apt.log"
 STATUS="$STATE_DIR/apt.status"
 mkdir -p "$STATE_DIR"

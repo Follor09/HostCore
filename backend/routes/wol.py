@@ -21,7 +21,7 @@ import remotes
 import settings_store
 import wol
 
-logger = logging.getLogger("pi_dashboard")
+logger = logging.getLogger("hostcore")
 router = APIRouter()
 
 

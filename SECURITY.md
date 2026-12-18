@@ -12,7 +12,7 @@ HostCore läuft im **Heimnetz oder hinter einem VPN** (z. B. NetBird, WireGuard,
 
 - **Anmeldung:** Passwörter als scrypt-Hash in `auth.json` (nur für den Dashboard-Benutzer lesbar, nie im Repo), signierte Sitzungs-Cookies, Sperre nach Fehlversuchen, CSRF-Schutz für alle ändernden Anfragen.
 - **Rechte:** Gruppen mit Einzelrechten; der Server prüft jede Anfrage gegen eine zentrale Tabelle (`backend/access.py`). Neue ändernde Endpunkte sind ohne Eintrag nur für Administratoren.
-- **Root:** Die App läuft als normaler Benutzer. Was als root laufen muss (Updates, apt, Firewall), kommt aus einer root-eigenen Kopie des Repos unter `/var/lib/pi-dashboard/src`; sudo erlaubt nur genau diese Skripte und Units.
+- **Root:** Die App läuft als normaler Benutzer. Was als root laufen muss (Updates, apt, Firewall), kommt aus einer root-eigenen Kopie des Repos unter `/var/lib/hostcore/src`; sudo erlaubt nur genau diese Skripte und Units.
 - **Web-Terminal / Container-Konsole:** nur mit dem Recht „Web-Terminal“, Passwort wird erneut abgefragt (Einmal-Ticket), höchstens 3 Sitzungen, Abbruch nach 30 Minuten Leerlauf, jede Sitzung im Aktivitätsprotokoll.
 - **Netzwerk-Prüfungen** (Web-Dienste, Ping, DNS …) sind auf Heimnetz und VPN beschränkt; das Dashboard prüft keine Adressen im Internet.
 - **App-Store:** schreibt nur Compose-Dateien in `~/picore-apps`, bindet nie den Docker-Socket oder Systemordner ein und weist auf erweiterte Rechte (privileged, Host-Netzwerk, Capabilities, Geräte) vor der Installation hin.
@@ -23,5 +23,5 @@ HostCore läuft im **Heimnetz oder hinter einem VPN** (z. B. NetBird, WireGuard,
 Der Auto-Updater prüft **jede Minute** GitHub und führt dabei auch Skripte als root aus. Neue Installationen folgen dem **stabilen Kanal**: nur veröffentlichte Releases (Tags `vX.Y.Z`), nie zurück auf ein älteres. Auf dem Kanal „main“ (Einstellungen → Auto-Update) kommt jeder Commit des Branches automatisch. Wer Updates lieber selbst freigibt, arbeitet mit einem **eigenen Fork** (siehe README) oder schaltet den Timer ab:
 
 ```bash
-sudo systemctl disable --now pi-dashboard-update.timer
+sudo systemctl disable --now hostcore-update.timer
 ```
