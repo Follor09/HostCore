@@ -70,3 +70,49 @@ def test_unknown_item_is_refused(monkeypatch, capsys):
     except SystemExit as e:
         assert e.code == 2
     assert "Unbekannter Befehl." in capsys.readouterr().err
+
+
+def test_old_temp_files_only_untouched_regular_files(tmp_path):
+    import time
+    root = tmp_path / "tmp"
+    # ctime cannot be set: it is "now" for everything made here, so the check runs 11 days later;
+    # "recent" files get a time after that cutoff
+    real = time.time()
+    later, old, recent = real + 11 * 86400, real - 20 * 86400, real + 5 * 86400
+
+    def make(rel, t):
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+        os.utime(p, (t, t))
+
+    make("alt.log", old)
+    make("frisch.log", recent)
+    make("tmux-1000/default", old)                  # web terminal sessions
+    make("systemd-private-abc-nginx/tmp/x", old)    # per-service folders
+    make("build/a/alt.o", old)
+    make("build/a/neu.o", recent)
+    os.mkfifo(root / "pipe")
+    res = cleanuptool.old_temp([str(root)], days=10, now=later)
+    found = {os.path.relpath(p, root) for p in res["files"]}
+    assert found == {"alt.log", "build/a/alt.o"}
+
+
+def test_kernel_rest_keeps_running_version_and_owned(tmp_path):
+    mods = tmp_path / "modules"
+    boot = tmp_path / "boot"
+    boot.mkdir()
+    for v in ("6.12.25+rpt-rpi-v8", "6.12.25-v8-16k+", "6.6.51+rpt-rpi-v8", "6.1.21-v8+", "5.15.0-1-arm64"):
+        (mods / v).mkdir(parents=True)
+    (boot / "vmlinuz-5.15.0-1-arm64").write_text("k")          # installed per /boot
+    backup = tmp_path / "boot.bak"
+    backup.mkdir()
+    owned = {str(mods / "6.6.51+rpt-rpi-v8")}                    # still a package
+    found = cleanuptool.kernel_rest(str(mods), (str(backup), str(tmp_path / "none.bak")), running="6.12.25+rpt-rpi-v8",
+                                    boot=str(boot), owned=lambda p: p in owned)
+    assert sorted(os.path.basename(p) for p in found) == ["6.1.21-v8+", "boot.bak"]
+
+
+def test_dpkg_rc_parsing(monkeypatch):
+    monkeypatch.setattr(cleanuptool, "out", lambda cmd, timeout=60: "ii  bash\nrc  apache2\nrc  bad name\nii  rc\nrc  libfoo1:arm64\n")
+    assert cleanuptool.dpkg_rc() == ["apache2", "libfoo1:arm64"]

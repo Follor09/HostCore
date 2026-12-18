@@ -4,6 +4,11 @@ Releases are tags `vX.Y.Z`; installs on the stable update channel only follow th
 
 ## Unreleased
 
+## v1.18.0 – 2026-12-18
+
+### Added
+- **More to clean up on the server:** "Speicher aufräumen" now also offers stopped Docker containers (`docker container prune`, names listed), orphaned anonymous Docker volumes (no container uses them; named volumes never – picked by name, since `docker volume prune` before Docker 23 also removed named ones), old temporary files in `/tmp` and `/var/tmp` (regular files nobody wrote, read or changed for 10 days; tmux sockets of the web terminal, `systemd-private-*` folders, X/ICE sockets and pipes stay; empty old folders go afterwards), leftovers of old kernels (`/boot.bak`, `/lib/modules.bak` left by rpi-update, and module folders of kernels that are gone – never the running kernel, never its version number since rpi-update installs one folder per Pi model, never a folder a package owns or with a kernel image/config in `/boot`), configuration left by removed packages (`dpkg --purge` of the "rc" packages, listed) and the restic cache of the off-site backup (refused while a backup runs). All but the temporary files are marked "Vorsicht" and not preselected. The root parts run through `pi-helper.sh cleanup` like before.
+
 ## v1.17.0 – 2026-12-18
 
 ### Privacy

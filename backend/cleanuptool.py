@@ -7,7 +7,10 @@ Storage cleanup, the parts that need root: run through pi-helper.sh cleanup (fro
 Items: snap (disabled snap revisions), autoremove (packages nothing needs any more, old kernels
 among them), varlog (rotated log files in /var/log), docker_logs (container logs: rotated parts
 deleted, the live file emptied), crash (crash reports and core dumps), k3s_images (images no
-k3s container uses). The dashboard only names an item - which files or packages that means is
+k3s container uses), tmp (files in /tmp and /var/tmp nobody touched for 10 days), kernel_rest
+(what rpi-update leaves behind and module folders of kernels that are no longer installed),
+restic_cache (cache of the off-site backup), dpkg_rc (configuration left by removed packages).
+The dashboard only names an item - which files or packages that means is
 decided here. Only the standard library.
 """
 
@@ -17,10 +20,12 @@ import os
 import re
 import shutil
 import subprocess
+import stat
 import sys
+import time
 from typing import Any, Dict, List, Optional
 
-ITEMS = ("snap", "autoremove", "varlog", "docker_logs", "crash", "k3s_images")
+ITEMS = ("snap", "autoremove", "varlog", "docker_logs", "crash", "k3s_images", "tmp", "kernel_rest", "restic_cache", "dpkg_rc")
 ROTATED_RE = re.compile(r"(\.\d+|-\d{8})(\.(gz|xz|bz2|zst|lz4))?$|\.(gz|xz|bz2|zst|lz4)$")
 SNAP_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*(:[a-z0-9]+)?$")
@@ -28,6 +33,15 @@ KERNEL_RE = re.compile(r"^(linux-image-\d|raspberrypi-kernel)")     # one per ke
 CONTAINER_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 DOCKER_ROOTS = ("/var/lib/docker", "/var/snap/docker/common/var-lib-docker")
 CRASH_DIRS = ("/var/crash", "/var/lib/systemd/coredump")
+TMP_DIRS = ("/tmp", "/var/tmp")
+TMP_DAYS = 10
+# Never in /tmp: per-service private folders, X/ICE sockets, tmux (the web terminal's sessions), ssh agents
+TMP_SKIP = re.compile(r"^(systemd-private-|snap-private-tmp$|\.X\d+-lock$|\.(X11|ICE|font|Test|XIM)-unix$|tmux-\d+$|ssh-|\.cloud-upload-)")
+RPI_UPDATE_BACKUPS = ("/boot.bak", "/boot/firmware.bak", "/lib/modules.bak", "/usr/lib/modules.bak")
+MODULES_DIR = "/lib/modules"
+STATE_DIR = "/var/lib/hostcore"
+RESTIC_CACHE = os.path.join(STATE_DIR, "restic-cache")
+OFFSITE_PROGRESS = os.path.join(STATE_DIR, "offsite-progress")
 
 
 def die(msg: str) -> None:
@@ -188,6 +202,129 @@ def k3s_unused() -> Optional[List[Dict[str, Any]]]:
     return unused_images(images, containers)
 
 
+# --------------------------------------------------------------------------- /tmp, /var/tmp
+def old_temp(roots=TMP_DIRS, days: int = TMP_DAYS, now: Optional[float] = None) -> Dict[str, List[str]]:
+    """Regular files nobody wrote, read or changed for `days` days (all three times), and the folders
+    that were already that old - those are removed afterwards if they end up empty. Sockets, pipes
+    and the folders in TMP_SKIP stay."""
+    cutoff = (now or time.time()) - days * 86400
+    files, dirs = [], []
+
+    def old(st: os.stat_result) -> bool:
+        return max(st.st_mtime, st.st_atime, st.st_ctime) < cutoff
+
+    for root in roots:
+        try:
+            top = list(os.scandir(root))
+        except OSError:
+            continue
+        for e in top:
+            if TMP_SKIP.match(e.name):
+                continue
+            try:
+                st = os.lstat(e.path)
+            except OSError:
+                continue
+            if stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
+                if old(st):
+                    files.append(e.path)
+                continue
+            if not stat.S_ISDIR(st.st_mode):
+                continue
+            for dirpath, dirnames, filenames in os.walk(e.path):
+                try:
+                    if old(os.lstat(dirpath)):
+                        dirs.append(dirpath)
+                except OSError:
+                    pass
+                for f in filenames:
+                    p = os.path.join(dirpath, f)
+                    try:
+                        fst = os.lstat(p)
+                    except OSError:
+                        continue
+                    if (stat.S_ISREG(fst.st_mode) or stat.S_ISLNK(fst.st_mode)) and old(fst):
+                        files.append(p)
+    return {"files": files, "dirs": dirs}
+
+
+# --------------------------------------------------------------------------- kernel leftovers
+def _owned(path: str) -> bool:
+    """Does an installed package own this path? (Packages list /lib/... or, since trixie, /usr/lib/...)"""
+    alt = path[4:] if path.startswith("/usr/lib/") else "/usr" + path if path.startswith("/lib/") else path
+    for p in {path, alt}:
+        try:
+            if run(["dpkg-query", "-S", p], timeout=30).returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            return True      # cannot tell - keep it
+    return False
+
+
+def kernel_rest(modules: str = MODULES_DIR, backups=RPI_UPDATE_BACKUPS, running: Optional[str] = None,
+                boot: str = "/boot", owned=None) -> List[str]:
+    """Backups rpi-update leaves (/boot.bak, /lib/modules.bak) and module folders of kernels that are
+    gone: not the running one, no package owns it, no kernel image/config for it in /boot. Folders
+    of the running kernel's version number stay too - rpi-update installs one per Pi model
+    (-v8+, -v8-16k+, -2712 ...), needed when the card moves to another model."""
+    running = running or os.uname().release
+    owned = owned or _owned
+    m = re.match(r"\d+\.\d+\.\d+", running)
+    running_version = m.group(0) if m else running
+    found = [p for p in backups if os.path.isdir(p) and not os.path.islink(p)]
+    try:
+        entries = list(os.scandir(modules))
+    except OSError:
+        entries = []
+    for e in entries:
+        v = e.name
+        mv = re.match(r"\d+\.\d+\.\d+", v)
+        if v == running or (mv and mv.group(0) == running_version) or not e.is_dir(follow_symlinks=False):
+            continue
+        if any(os.path.exists(os.path.join(boot, f"{k}-{v}")) for k in ("vmlinuz", "config", "System.map", "initrd.img")):
+            continue
+        if owned(e.path):
+            continue
+        found.append(e.path)
+    return found
+
+
+# --------------------------------------------------------------------------- dpkg "rc"
+def dpkg_rc() -> List[str]:
+    """Packages removed without --purge: only their configuration files are left (state "rc")."""
+    names = []
+    for line in out(["dpkg-query", "-W", "-f=${db:Status-Abbrev} ${Package}\n"]).splitlines():
+        cols = line.split()
+        if len(cols) == 2 and cols[0] == "rc" and PKG_RE.match(cols[1]):
+            names.append(cols[1])
+    return names
+
+
+def conffiles_size(names: List[str]) -> int:
+    total = 0
+    for name in names:
+        for line in out(["dpkg-query", "-W", "-f=${Conffiles}\n", name]).splitlines():
+            parts = line.split()
+            if parts and parts[0].startswith("/"):
+                total += fsize(parts[0])
+    return total
+
+
+def tree_size(path: str) -> int:
+    total = 0
+    for dirpath, _, filenames in os.walk(path):
+        for f in filenames:
+            total += fsize(os.path.join(dirpath, f))
+    return total
+
+
+def offsite_running() -> bool:
+    try:
+        return any(n.endswith(".json") for n in os.listdir(OFFSITE_PROGRESS))
+    except OSError:
+        return False
+
+
 # --------------------------------------------------------------------------- commands
 def sizes() -> Dict[str, Any]:
     res: Dict[str, Any] = {}
@@ -210,6 +347,15 @@ def sizes() -> Dict[str, Any]:
     imgs = k3s_unused()
     if imgs is not None:
         res["k3s_images"] = {"size": sum(i["size"] for i in imgs), "names": [i["name"] for i in imgs]}
+    tmp = old_temp()
+    res["tmp"] = {"size": sum(fsize(p) for p in tmp["files"]), "count": len(tmp["files"])}
+    if shutil.which("dpkg-query"):
+        rest = kernel_rest()
+        res["kernel_rest"] = {"size": sum(tree_size(p) for p in rest), "names": rest}
+        rc = dpkg_rc()
+        res["dpkg_rc"] = {"size": conffiles_size(rc), "names": rc}
+    if os.path.isdir(RESTIC_CACHE):
+        res["restic_cache"] = {"size": tree_size(RESTIC_CACHE)}
     return res
 
 
@@ -257,6 +403,30 @@ def cleanup(item: str) -> None:
         r = run([*base, "rmi", "--prune"], timeout=600)
         if r.returncode != 0:
             die((r.stderr.strip().splitlines() or ["crictl rmi --prune fehlgeschlagen."])[-1][:200])
+    elif item == "tmp":
+        tmp = old_temp()
+        remove_files(tmp["files"])
+        for d in sorted(tmp["dirs"], key=len, reverse=True):     # deepest first; only empty ones go
+            try:
+                os.rmdir(d)
+            except OSError:
+                pass
+    elif item == "kernel_rest":
+        for p in kernel_rest():
+            shutil.rmtree(p, ignore_errors=True)
+    elif item == "restic_cache":
+        if offsite_running():
+            die("Eine Off-Site-Sicherung läuft gerade – danach erneut versuchen.")
+        shutil.rmtree(RESTIC_CACHE, ignore_errors=True)
+    elif item == "dpkg_rc":
+        names = dpkg_rc()
+        if names:
+            r = run(["dpkg", "--purge", *names], timeout=600, env={"DEBIAN_FRONTEND": "noninteractive"})
+            if r.returncode != 0:
+                err = r.stderr.strip()
+                if "lock" in err.lower():
+                    die("apt ist gerade beschäftigt (Updates laufen?) – später erneut versuchen.")
+                die(err.splitlines()[-1][:200] if err else "dpkg --purge fehlgeschlagen.")
 
 
 def main(argv: List[str]) -> None:

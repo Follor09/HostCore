@@ -607,7 +607,12 @@ ROOT_CLEANUP = {
     "snap": ("Alte Snap-Versionen", "Snap behält ältere Stände jedes Pakets zum Zurückrollen – nur die deaktivierten werden entfernt.", False),
     "k3s_images": ("Kubernetes-Images (k3s)", "Images, die kein k3s-Container nutzt. Werden beim nächsten Start eines Pods neu geladen.", True),
     "crash": ("Absturzberichte & Core-Dumps", "Aus /var/crash und /var/lib/systemd/coredump. Nur zur Fehlersuche nötig.", False),
+    "tmp": ("Alte temporäre Dateien", "Dateien in /tmp und /var/tmp, die seit 10 Tagen niemand geöffnet oder geändert hat. Terminal-Sitzungen und Dienst-Ordner bleiben.", False),
+    "kernel_rest": ("Reste alter Kernel", "Sicherungen von rpi-update (/boot.bak, /lib/modules.bak) und Modul-Ordner von Kerneln, die nicht mehr installiert sind. Laufender Kernel und seine Version bleiben.", True),
+    "restic_cache": ("Zwischenspeicher der Off-Site-Sicherung", "Cache von restic. Wird bei der nächsten Sicherung neu aufgebaut – die läuft dann einmal langsamer.", True),
+    "dpkg_rc": ("Konfig-Reste entfernter Pakete", "Pakete, die ohne --purge entfernt wurden, lassen ihre Konfiguration zurück. Bei einer Neuinstallation fängt das Paket dann frisch an.", True),
 }
+CONTAINER_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 USER_NPM = os.path.join(os.path.expanduser("~"), ".npm", "_cacache")
 _HELPER = "/var/lib/hostcore/src/pi-helper.sh"
 
@@ -644,6 +649,34 @@ def _root_items() -> Dict[str, Any]:
     return {"items": items}
 
 
+def _stopped_containers() -> List[Dict[str, Any]]:
+    """Containers that exist but do not run (exited, created, dead) - what `docker container prune` removes."""
+    out = _run(["docker", "ps", "-a", "--size", "--filter", "status=exited", "--filter", "status=created",
+                "--filter", "status=dead", "--format", "{{.Names}}\t{{.Size}}"], timeout=30)
+    found = []
+    for line in (out or "").splitlines():
+        name, _, size = line.partition("\t")
+        if name:
+            found.append({"name": name, "size": _parse_size(size.split("(")[0])})
+    return found
+
+
+def _orphan_volumes() -> Dict[str, Any]:
+    """Anonymous volumes (64-hex names) no container uses any more. Named volumes never - on
+    Docker before 23 `docker volume prune` removed those as well, so the names are picked here."""
+    out = _run(["docker", "volume", "ls", "-q", "--filter", "dangling=true"], timeout=30)
+    names = [n for n in (out or "").split() if CONTAINER_ID_RE.match(n)]
+    size: Optional[int] = None
+    if names:
+        df = _run(["docker", "system", "df", "-v", "--format", "{{json .}}"], timeout=60)
+        try:
+            vols = {v.get("Name"): v for v in (_json.loads(df) or {}).get("Volumes") or []}
+            size = sum(_parse_size(str(vols[n].get("Size", ""))) for n in names if n in vols)
+        except (ValueError, TypeError, AttributeError):
+            size = None
+    return {"names": names, "size": size if names else 0}
+
+
 def cleanup_status() -> Dict[str, Any]:
     items = []
     if shutil.which("journalctl"):
@@ -658,6 +691,16 @@ def cleanup_status() -> Dict[str, Any]:
     if shutil.which("docker"):
         items.append({"id": "docker", "label": "Docker", "desc": "Ungenutzte Images und Build-Cache. Laufende Container bleiben unberührt.",
                       "size": _docker_reclaimable()})
+        stopped = _stopped_containers()
+        items.append({"id": "docker_containers", "label": "Gestoppte Container (Docker)",
+                      "desc": "Container, die nicht laufen. Was nur im Container selbst lag (nicht in einem Volume), ist danach weg; "
+                              "ein Stack legt sie beim nächsten Start neu an.",
+                      "size": sum(c["size"] for c in stopped), "names": [c["name"] for c in stopped], "careful": True})
+        vols = _orphan_volumes()
+        items.append({"id": "docker_volumes", "label": "Verwaiste Docker-Volumes",
+                      "desc": "Anonyme Volumes, die kein Container mehr nutzt – oft Datenbank-Daten gelöschter Container. "
+                              "Benannte Volumes bleiben immer. Gelöscht ist gelöscht.",
+                      "size": vols["size"], "count": len(vols["names"]), "careful": True})
     if os.path.isdir(USER_CACHE):
         items.append({"id": "user_cache", "label": "Benutzer-Cache (~/.cache)", "desc": "Zwischenspeicher von Programmen (pip, Thumbnails …). Wird automatisch neu aufgebaut.",
                       "size": _tree_size(USER_CACHE)})
@@ -667,7 +710,8 @@ def cleanup_status() -> Dict[str, Any]:
     if os.path.isdir(USER_TRASH):
         items.append({"id": "trash", "label": "Papierkorb", "desc": "Gelöschte Dateien im Papierkorb.", "size": _tree_size(USER_TRASH), "careful": True})
     root = _root_items()
-    order = ["journal", "varlog", "docker_logs", "apt", "autoremove", "snap", "docker", "k3s_images", "user_cache", "npm_cache", "crash", "trash"]
+    order = ["journal", "varlog", "docker_logs", "tmp", "apt", "autoremove", "dpkg_rc", "kernel_rest", "snap", "docker",
+             "docker_containers", "docker_volumes", "k3s_images", "user_cache", "npm_cache", "restic_cache", "crash", "trash"]
     items = sorted(items + root["items"], key=lambda i: order.index(i["id"]) if i["id"] in order else len(order))
     res = {"items": items, "free_bytes": shutil.disk_usage("/").free}
     if root.get("hint"):
@@ -706,6 +750,16 @@ def cleanup_run(item: str) -> Dict[str, Any]:
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
             if res.returncode != 0:
                 raise RuntimeError(res.stderr.strip()[:200] or "docker prune fehlgeschlagen.")
+    elif item == "docker_containers":
+        res = subprocess.run(["docker", "container", "prune", "-f"], capture_output=True, text=True, timeout=600)
+        if res.returncode != 0:
+            raise RuntimeError(res.stderr.strip()[:200] or "docker container prune fehlgeschlagen.")
+    elif item == "docker_volumes":
+        names = _orphan_volumes()["names"]
+        if names:
+            res = subprocess.run(["docker", "volume", "rm", *names], capture_output=True, text=True, timeout=600)
+            if res.returncode != 0:
+                raise RuntimeError(res.stderr.strip()[:200] or "docker volume rm fehlgeschlagen.")
     elif item == "user_cache":
         _empty_dir(USER_CACHE)
     elif item == "npm_cache":
